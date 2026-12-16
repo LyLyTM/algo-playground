@@ -18,7 +18,12 @@ from .cache import (
 from .btree import BTreeMap
 from .euler_tour_tree import ComponentAggregate, EulerTourTree
 from .dynamic_connectivity import RollbackDSU, solve_offline
-from .link_cut_tree import LinkCutTree, PathAggregate
+from .link_cut_tree import (
+    LinkCutTree,
+    PathAggregate,
+    RootedLinkCutTree,
+    SubtreeAggregate,
+)
 from .ordered import SkipListMap, TreapMap
 from .persistent import KthInSubarray, PersistentSegmentTree
 from .range_query import FenwickTree, SegmentTree, SparseTable, SqrtDecomposition
@@ -44,7 +49,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.19.0"
+__version__ = "0.20.0"
 
 __all__ = [
     "ARCCache",
@@ -61,6 +66,8 @@ __all__ = [
     "HyperLogLog",
     "LinkCutTree",
     "PathAggregate",
+    "RootedLinkCutTree",
+    "SubtreeAggregate",
     "KthInSubarray",
     "PersistentSegmentTree",
     "MSTResult",

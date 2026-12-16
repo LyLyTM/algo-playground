@@ -295,3 +295,372 @@ class LinkCutTree:
     @property
     def edge_count(self) -> int:
         return len(self._edges)
+
+
+# ---------------------------------------------------------------------------
+# v0.20.0 — Aggregate cây con bằng "virtual children" (rừng có gốc cố định)
+# ---------------------------------------------------------------------------
+#
+# LinkCutTree ở trên trả lời aggregate trên *đường* và có evert. Aggregate
+# trên *cây con* là bài toán khác: preferred path chỉ chứa một con của mỗi
+# đỉnh, các con còn lại ("virtual children" — con trong cây thật nhưng
+# không nằm trên preferred path của cha) phải được cộng riêng. Kỹ thuật
+# kinh điển: mỗi đỉnh giữ aggregate của mọi cây con ảo của nó (``vir``),
+# và mỗi node splay giữ hai aggregate song song:
+#
+# - ``all[x]``: val[x] + vir[x] + all[con trái] + all[con phải] — với x
+#   là gốc splay, đây đúng bằng aggregate cây con của đỉnh trên cùng của
+#   preferred path chứa x (các cây con ảo rẽ ra từ path + chính path).
+# - ``path[x]``: chỉ val trên đoạn path (không vir) — cho truy vấn
+#   gốc→x.
+#
+# ``access(x)`` là nơi duy trì vir: khi con phải của y bị thay, đoạn path
+# cũ rời preferred path nên aggregate của nó được *cộng* vào vir[y]; đoạn
+# path vừa nối vào từng là con ảo của y nên bị *trừ* khỏi vir[y]. Sau
+# access(x), con ưu tiên của x đã bị đẩy vào vir[x] và con trái splay là
+# các tổ tiên, nên aggregate cây con của x = val[x] + vir[x], đọc O(1).
+#
+# Vì sao lớp riêng, không có evert: evert đảo chiều cha/con dọc một path.
+# Đỉnh y trên path sau đảo chiều nhận cha cũ làm con mới, và aggregate
+# "phần cây phía cha cũ trừ đi phía y" không nằm sẵn ở đâu cả — vir[y]
+# theo định nghĩa cũ sai ngay. Subtree aggregate + evert cần cấu trúc
+# khác (Euler Tour Tree v0.17.0 cho aggregate cả thành phần). Ở đây gốc
+# cố định: ``link(child, parent)`` chỉ nhận child đang là gốc của cây
+# của nó, ``cut(x)`` cắt x khỏi cha. Đổi lại có thêm subtree aggregate,
+# path gốc→x và LCA ổn định theo gốc — đúng nhu cầu cây phân cấp thật
+# (thư mục, tổ chức, scene graph) nơi gốc không đổi.
+#
+# min/max của vir cần multiset (xóa một con ảo phải biết min còn lại):
+# hai heap lười (min-heap + max-heap phủ định) kèm dict đếm lần xóa chờ,
+# mỗi lần cộng/trừ con ảo O(log bậc). Tổng/kích thước chỉ là số cộng dồn.
+
+import heapq as _heapq
+
+
+class SubtreeAggregate(NamedTuple):
+    """Tổng hợp trên cây con: tổng, min, max, số đỉnh trong cây con."""
+
+    total: float
+    minimum: float
+    maximum: float
+    size: int
+
+
+class RootedLinkCutTree:
+    """Rừng động có gốc cố định: link/cut/subtree aggregate/LCA.
+
+    Đỉnh ``0..n-1`` mang giá trị số. ``link(child, parent)`` trả False
+    nếu child không phải gốc của cây của nó hoặc parent cùng cây với
+    child (kể cả child == parent). ``cut(x)`` cắt cạnh x–cha, False nếu
+    x là gốc. ``subtree_aggregate(x)`` gồm x và mọi hậu duệ theo gốc
+    hiện tại; ``path_to_root_aggregate(x)`` gồm các tổ tiên và x;
+    ``lca`` ném ``ValueError`` nếu hai đỉnh rời nhau. Mọi phép toán
+    O(log n) khấu hao (cộng/trừ con ảo thêm O(log bậc) cho heap min/max).
+    """
+
+    __slots__ = (
+        "n", "_ch", "_p", "_val",
+        "_all_sum", "_all_min", "_all_max", "_all_size",
+        "_path_sum", "_path_min", "_path_max", "_path_size",
+        "_vir_sum", "_vir_size", "_vir_min_heap", "_vir_max_heap",
+        "_vir_min_val", "_vir_max_val",
+        "_vir_del_min", "_vir_del_max",
+        "rotations", "access_calls", "virtual_updates",
+    )
+
+    def __init__(self, n: int, values=None) -> None:
+        if n < 0:
+            raise ValueError("n phải >= 0")
+        vals = [0] * n if values is None else list(values)
+        if len(vals) != n:
+            raise ValueError("values phải có đúng n phần tử")
+        self.n = n
+        self._ch = [[-1, -1] for _ in range(n)]
+        self._p = [-1] * n
+        self._val = vals
+        self._all_sum = list(vals)
+        self._all_min = list(vals)
+        self._all_max = list(vals)
+        self._all_size = [1] * n
+        self._path_sum = list(vals)
+        self._path_min = list(vals)
+        self._path_max = list(vals)
+        self._path_size = [1] * n
+        self._vir_sum = [0] * n
+        self._vir_size = [0] * n
+        self._vir_min_heap: list[list] = [[] for _ in range(n)]
+        self._vir_max_heap: list[list] = [[] for _ in range(n)]
+        self._vir_del_min: list[dict] = [{} for _ in range(n)]
+        self._vir_del_max: list[dict] = [{} for _ in range(n)]
+        # Cache cực trị hiện tại của vir: _update chạy ở mọi rotation nên
+        # không được peek heap/dict mỗi lần; chỉ tính lại khi con ảo bị
+        # trừ đúng bằng cực trị đang giữ.
+        self._vir_min_val: list = [None] * n
+        self._vir_max_val: list = [None] * n
+        self.rotations = 0
+        self.access_calls = 0
+        self.virtual_updates = 0  # số lần cộng/trừ một con ảo
+
+    def __len__(self) -> int:
+        return self.n
+
+    def _check(self, x: int) -> None:
+        if not 0 <= x < self.n:
+            raise IndexError(f"đỉnh {x} ngoài [0, {self.n})")
+
+    # -- multiset min/max của con ảo (heap lười) ---------------------------
+    def _vir_add(self, x: int, total, mn, mx, size: int) -> None:
+        self.virtual_updates += 1
+        self._vir_sum[x] += total
+        self._vir_size[x] += size
+        _heapq.heappush(self._vir_min_heap[x], mn)
+        _heapq.heappush(self._vir_max_heap[x], -mx)
+        cur = self._vir_min_val[x]
+        if cur is None or mn < cur:
+            self._vir_min_val[x] = mn
+        cur = self._vir_max_val[x]
+        if cur is None or mx > cur:
+            self._vir_max_val[x] = mx
+
+    def _vir_remove(self, x: int, total, mn, mx, size: int) -> None:
+        self.virtual_updates += 1
+        self._vir_sum[x] -= total
+        self._vir_size[x] -= size
+        d = self._vir_del_min[x]
+        d[mn] = d.get(mn, 0) + 1
+        d = self._vir_del_max[x]
+        d[mx] = d.get(mx, 0) + 1
+        if mn == self._vir_min_val[x]:
+            self._vir_min_val[x] = self._vir_min(x)
+        if mx == self._vir_max_val[x]:
+            self._vir_max_val[x] = self._vir_max(x)
+
+    def _vir_min(self, x: int):
+        heap, deleted = self._vir_min_heap[x], self._vir_del_min[x]
+        while heap:
+            top = heap[0]
+            cnt = deleted.get(top, 0)
+            if cnt == 0:
+                return top
+            _heapq.heappop(heap)
+            if cnt == 1:
+                del deleted[top]
+            else:
+                deleted[top] = cnt - 1
+        return None
+
+    def _vir_max(self, x: int):
+        heap, deleted = self._vir_max_heap[x], self._vir_del_max[x]
+        while heap:
+            top = -heap[0]
+            cnt = deleted.get(top, 0)
+            if cnt == 0:
+                return top
+            _heapq.heappop(heap)
+            if cnt == 1:
+                del deleted[top]
+            else:
+                deleted[top] = cnt - 1
+        return None
+
+    # -- splay (không cờ lật: gốc cố định, không evert) --------------------
+    def _is_root(self, x: int) -> bool:
+        p = self._p[x]
+        return p == -1 or (self._ch[p][0] != x and self._ch[p][1] != x)
+
+    def _update(self, x: int) -> None:
+        l, r = self._ch[x]
+        v = self._val[x]
+        # path aggregate: chỉ các đỉnh trên đoạn preferred path.
+        psum, pmin, pmax, psize = v, v, v, 1
+        # all aggregate: path + mọi cây con ảo rẽ ra từ path.
+        asum = v + self._vir_sum[x]
+        amin = amax = v
+        vmin = self._vir_min_val[x]
+        if vmin is not None:
+            if vmin < amin:
+                amin = vmin
+            vmax = self._vir_max_val[x]
+            if vmax > amax:
+                amax = vmax
+        asize = 1 + self._vir_size[x]
+        for c in (l, r):
+            if c != -1:
+                psum += self._path_sum[c]
+                if self._path_min[c] < pmin:
+                    pmin = self._path_min[c]
+                if self._path_max[c] > pmax:
+                    pmax = self._path_max[c]
+                psize += self._path_size[c]
+                asum += self._all_sum[c]
+                if self._all_min[c] < amin:
+                    amin = self._all_min[c]
+                if self._all_max[c] > amax:
+                    amax = self._all_max[c]
+                asize += self._all_size[c]
+        self._path_sum[x] = psum
+        self._path_min[x] = pmin
+        self._path_max[x] = pmax
+        self._path_size[x] = psize
+        self._all_sum[x] = asum
+        self._all_min[x] = amin
+        self._all_max[x] = amax
+        self._all_size[x] = asize
+
+    def _rotate(self, x: int) -> None:
+        self.rotations += 1
+        p = self._p[x]
+        g = self._p[p]
+        d = 1 if self._ch[p][1] == x else 0
+        y = self._ch[x][d ^ 1]
+        if not self._is_root(p):
+            self._ch[g][1 if self._ch[g][1] == p else 0] = x
+        self._p[x] = g
+        self._ch[p][d] = y
+        if y != -1:
+            self._p[y] = p
+        self._ch[x][d ^ 1] = p
+        self._p[p] = x
+        self._update(p)
+        self._update(x)
+
+    def _splay(self, x: int) -> None:
+        while not self._is_root(x):
+            p = self._p[x]
+            g = self._p[p]
+            if not self._is_root(p):
+                same = (self._ch[p][0] == x) == (self._ch[g][0] == p)
+                self._rotate(p if same else x)
+            self._rotate(x)
+
+    # -- phép cốt lõi -------------------------------------------------------
+    def access(self, x: int) -> int:
+        """Biến đường gốc→x thành một preferred path; trả đỉnh cuối bị
+        chạm (dùng cho LCA như LinkCutTree). Đây là nơi vir được duy trì:
+        đoạn path cũ rời đi thành con ảo, đoạn vừa nối thôi là con ảo."""
+        self._check(x)
+        self.access_calls += 1
+        last = -1
+        y = x
+        while y != -1:
+            self._splay(y)
+            old = self._ch[y][1]
+            if old != -1:
+                # Đoạn dưới y rời preferred path -> thành con ảo của y.
+                self._vir_add(y, self._all_sum[old], self._all_min[old],
+                              self._all_max[old], self._all_size[old])
+                self._p[old] = y  # path-parent
+            if last != -1:
+                # Đoạn vừa nối từng là con ảo của y -> trừ khỏi vir[y].
+                self._vir_remove(y, self._all_sum[last],
+                                 self._all_min[last], self._all_max[last],
+                                 self._all_size[last])
+                self._p[last] = y
+            self._ch[y][1] = last
+            self._update(y)
+            last = y
+            y = self._p[y]
+        self._splay(x)
+        return last
+
+    def find_root(self, x: int) -> int:
+        self.access(x)
+        y = x
+        while self._ch[y][0] != -1:
+            y = self._ch[y][0]
+        self._splay(y)
+        return y
+
+    def connected(self, u: int, v: int) -> bool:
+        self._check(u)
+        self._check(v)
+        if u == v:
+            return True
+        return self.find_root(u) == self.find_root(v)
+
+    def parent(self, x: int) -> int:
+        """Cha của x trong cây thật, -1 nếu x là gốc."""
+        self.access(x)
+        y = self._ch[x][0]
+        if y == -1:
+            return -1
+        while self._ch[y][1] != -1:
+            y = self._ch[y][1]
+        return y
+
+    def link(self, child: int, parent: int) -> bool:
+        """Gắn cây gốc tại ``child`` làm con của ``parent``.
+
+        False nếu child không phải gốc của cây của nó, hoặc parent nằm
+        trong cây của child (sẽ tạo chu trình), kể cả child == parent.
+        """
+        self._check(child)
+        self._check(parent)
+        if child == parent:
+            return False
+        self.access(child)
+        if self._ch[child][0] != -1:
+            return False  # child còn tổ tiên: không phải gốc
+        self.access(parent)
+        if self._p[child] != -1:
+            return False  # parent cùng cây: access(parent) đã chạm child
+        self._p[child] = parent
+        self._vir_add(parent, self._all_sum[child], self._all_min[child],
+                      self._all_max[child], self._all_size[child])
+        self._update(parent)
+        return True
+
+    def cut(self, x: int) -> bool:
+        """Cắt cạnh x–cha; x thành gốc cây của nó. False nếu x đã là gốc."""
+        self._check(x)
+        self.access(x)
+        left = self._ch[x][0]
+        if left == -1:
+            return False
+        self._ch[x][0] = -1
+        self._p[left] = -1
+        self._update(x)
+        # all[left] không đổi: nó chưa từng chứa phía x (x là cha splay
+        # của left, không nằm trong splay-subtree của left), và cha thật
+        # của x không giữ x trong vir (x là con ưu tiên sau access).
+        return True
+
+    def subtree_aggregate(self, x: int) -> SubtreeAggregate:
+        """Tổng/min/max/kích thước cây con của x (x + mọi hậu duệ)."""
+        self.access(x)
+        # Sau access: con ưu tiên cũ đã vào vir[x], con trái splay là tổ
+        # tiên — cây con của x đúng bằng val[x] + vir[x].
+        mn = mx = self._val[x]
+        vmin = self._vir_min_val[x]
+        if vmin is not None:
+            if vmin < mn:
+                mn = vmin
+            vmax = self._vir_max_val[x]
+            if vmax > mx:
+                mx = vmax
+        return SubtreeAggregate(self._val[x] + self._vir_sum[x], mn, mx,
+                                1 + self._vir_size[x])
+
+    def path_to_root_aggregate(self, x: int) -> PathAggregate:
+        """Tổng/min/max/độ dài đường gốc→x."""
+        self.access(x)
+        return PathAggregate(self._path_sum[x], self._path_min[x],
+                             self._path_max[x], self._path_size[x])
+
+    def lca(self, u: int, v: int) -> int:
+        """Tổ tiên chung sâu nhất theo gốc cố định."""
+        self._check(u)
+        self._check(v)
+        if not self.connected(u, v):
+            raise ValueError(f"{u} và {v} không cùng cây")
+        self.access(u)
+        return self.access(v)
+
+    def set_value(self, x: int, value) -> None:
+        self.access(x)
+        self._val[x] = value
+        self._update(x)
+
+    def value(self, x: int):
+        self._check(x)
+        return self._val[x]
