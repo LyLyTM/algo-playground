@@ -369,3 +369,84 @@ class TestARC(unittest.TestCase):
         self.assertGreater(arc.ghost_hits_b2, 0)
         self.assertGreater(arc.p, 0.0)
         self.assertGreater(arc.t2_size, arc.t1_size)  # frequency thắng ở Zipf
+
+
+
+class TestLIRS(unittest.TestCase):
+    def test_invariants_random_traces(self):
+        # Bất biến cấu trúc phải giữ sau MỌI lần truy cập, mọi dung lượng.
+        from algo_playground.cache import LIRSCache
+
+        rng = random.Random(20261217)
+        for cap in (1, 2, 3, 4, 8, 16, 128):
+            for ratio in (0.5, 0.9, 0.99):
+                cache = LIRSCache(cap, lir_ratio=ratio)
+                for _ in range(3_000):
+                    cache.access(rng.randrange(cap * 3))
+                    self.assertLessEqual(cache.lir_size, cache.lir_capacity)
+                    self.assertLessEqual(cache.hir_size, cache.hir_capacity)
+                    self.assertLessEqual(len(cache), cap)
+                    if cache._s:
+                        self.assertEqual(
+                            next(iter(cache._s.values())), "LIR"
+                        )  # đáy stack luôn là LIR (prune)
+                    for key, state in cache._s.items():
+                        if state == "LIR":
+                            self.assertNotIn(key, cache._q)
+                            self.assertIn(key, cache)
+                        elif state == "GHOST":
+                            self.assertNotIn(key, cache._q)
+                            self.assertNotIn(key, cache)
+                        else:  # HIR trong stack phải resident trong Q
+                            self.assertIn(key, cache._q)
+                    for key in cache._q:
+                        self.assertIn(key, cache)
+                        self.assertNotEqual(cache._s.get(key), "LIR")
+
+    def test_invalid_ratio(self):
+        from algo_playground.cache import LIRSCache
+
+        for bad in (0.0, 1.0, -0.5, 1.5):
+            with self.assertRaises(ValueError):
+                LIRSCache(8, lir_ratio=bad)
+
+    def test_capacity_one_is_lru(self):
+        from algo_playground.cache import LIRSCache
+
+        cache = LIRSCache(1)
+        self.assertEqual(
+            [cache.access(k) for k in (1, 1, 2, 1, 1)],
+            [False, True, False, False, True],
+        )
+
+    def test_loop_blind_spot_fixed_without_admission(self):
+        # Loop working-set 160 > cap 128: ARC 0% (v0.8.0), W-TinyLFU
+        # 79,25% nhờ admission. LIRS không admission, không tự chỉnh:
+        # 126 key LIR đầu tiên bị "ghim" vì IRR của chúng luôn ngắn hơn
+        # độ sâu stack, HIR/ghost bị prune quên trước khi quay lại nên
+        # không bao giờ thăng được — hit-rate ổn định ~126/160.
+        from algo_playground.cache import ARCCache, LIRSCache
+
+        trace = list(range(160)) * 625
+        lirs = LIRSCache(128)
+        rate = simulate(lirs, trace)
+        self.assertGreater(rate, 0.75)
+        self.assertLessEqual(rate, simulate(BeladyCache(128, trace), trace))
+        self.assertEqual(simulate(ARCCache(128), trace), 0.0)
+        self.assertEqual(lirs.promotions, 0)  # cơ chế ghim, không thăng
+        self.assertGreater(lirs.pruned, 0)
+
+    def test_never_beats_belady_and_promotion_happens(self):
+        # Trace Zipf: key HIR quay lại trong stack phải thăng LIR thật
+        # (promotions > 0) và không chính sách trực tuyến nào vượt Belady.
+        from algo_playground.cache import LIRSCache
+
+        rng = random.Random(7)
+        weights = [1.0 / (i + 1) for i in range(2_000)]
+        trace = rng.choices(range(2_000), weights=weights, k=50_000)
+        lirs = LIRSCache(128)
+        rate = simulate(lirs, trace)
+        self.assertGreater(lirs.promotions, 0)
+        self.assertGreater(lirs.demotions, 0)
+        self.assertLessEqual(rate, simulate(BeladyCache(128, trace), trace))
+        self.assertGreater(rate, simulate(LRUCache(128), trace))

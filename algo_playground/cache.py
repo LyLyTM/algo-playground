@@ -22,6 +22,9 @@ Chính sách:
   Caffeine): không tỉ lệ window cố định nào thắng mọi trace.
 - ``ARCCache``   — ARC (FAST'03): T1 recency + T2 frequency + ghost
   list B1/B2, tham số p tự dịch theo hối tiếc; không admission policy.
+- ``LIRSCache``  — LIRS (SIGMETRICS'02): đo khoảng cách giữa hai lần
+  dùng (IRR) bằng stack lịch sử gồm cả ghost; LIR ~99% gần như không
+  bị đẩy, HIR ~1% là nơi eviction thật duy nhất.
 - ``TieredCache``— hai tầng loại trừ nhau (L1 nhỏ/nhanh, L2 lớn/chậm):
   hit ở L2 thì thăng lên L1, phần tử bị đẩy khỏi L1 giáng xuống L2.
   Mô phỏng nạp weight SSD -> RAM -> VRAM theo chi phí từng tầng.
@@ -44,6 +47,7 @@ __all__ = [
     "WindowTinyLFUCache",
     "AdaptiveWindowTinyLFUCache",
     "ARCCache",
+    "LIRSCache",
     "simulate",
 ]
 
@@ -817,4 +821,170 @@ class ARCCache(_Base):
                 self._b2.popitem(last=False)
             self._replace(key)
         self._t1[key] = None
+        return False
+
+
+class LIRSCache(_Base):
+    """LIRS — Low Inter-reference Recency Set (Jiang & Zhang, SIGMETRICS 2002).
+
+    Ý tưởng cốt lõi khác hẳn LRU/ARC: đừng đo "lâu rồi chưa dùng"
+    (recency) mà đo *khoảng cách giữa hai lần dùng liên tiếp* tính bằng
+    số key phân biệt chen giữa (inter-reference recency, IRR). Key nào
+    quay lại sau một khoảng IRR ngắn thì gần như chắc chắn sẽ quay lại
+    nữa — giữ nó gần như vĩnh viễn. Cache chia hai tầng cố định:
+
+    - **LIR** (~99% dung lượng): key IRR thấp, gần như không bao giờ bị
+      đẩy thẳng ra ngoài; chỉ bị *giáng* xuống HIR khi một key khác
+      chứng minh IRR thấp hơn.
+    - **HIR** (~1%): key IRR cao/mới, quay vòng LRU trong hàng ``Q``;
+      đây là nơi duy nhất xảy ra eviction thật.
+
+    Cơ chế đo IRR là một *stack lịch sử* ``S`` (MRU ở đỉnh) chứa mọi
+    key LIR, một số key HIR còn resident, và cả key HIR đã bị đẩy ra
+    (ghost — chỉ giữ tên). Vị trí trong ``S`` chính là IRR gần nhất:
+    key HIR/ghost được truy cập lại khi còn nằm trong ``S`` nghĩa là
+    IRR của nó nhỏ hơn độ sâu stack, nên nó được *thăng* lên LIR, và
+    key LIR ở đáy ``S`` (IRR lớn nhất trong đám LIR) bị giáng xuống
+    HIR. ``S`` luôn được *prune* để đáy là LIR: HIR/ghost trượt xuống
+    đáy thì bị quên hẳn (đó là lúc IRR của chúng bị coi là vô hạn).
+
+    Khác ARC ở chỗ tỉ lệ LIR/HIR cố định (không tự chỉnh) và không có
+    admission policy kiểu W-TinyLFU — nhưng ghost trong ``S`` đóng vai
+    trò "bằng chứng quay lại" giống hệt ghost list của ARC. Benchmark
+    ``bench_lirs.py`` đặt LIRS cạnh ARC/W-TinyLFU/adaptive trên cùng
+    trace, gồm cả loop nơi ARC mù hoàn toàn (0%) còn W-TinyLFU đạt
+    79,25% nhờ admission.
+
+    Bất biến (kiểm trong test): ``lir_size <= lir_capacity``,
+    ``hir_size <= hir_capacity``, tổng resident ``<= capacity``, đáy
+    stack ``S`` luôn là LIR (hoặc stack rỗng), LIR không nằm trong
+    ``Q``, ghost không nằm trong ``Q``.
+    """
+
+    def __init__(self, capacity: int, lir_ratio: float = 0.99) -> None:
+        super().__init__(capacity)
+        if not 0.0 < lir_ratio < 1.0:
+            raise ValueError("lir_ratio phải nằm trong (0, 1)")
+        if capacity == 1:
+            self.lir_capacity = 1
+            self.hir_capacity = 0
+        else:
+            self.lir_capacity = min(
+                capacity - 1, max(1, int(capacity * lir_ratio))
+            )
+            self.hir_capacity = capacity - self.lir_capacity
+        # Stack S: đáy (LRU) -> đỉnh (MRU); giá trị là trạng thái key.
+        self._s: "OrderedDict[Key, str]" = OrderedDict()
+        # Hàng Q: key HIR resident, LRU -> MRU; eviction thật chỉ ở đây.
+        self._q: "OrderedDict[Key, None]" = OrderedDict()
+        self._lir_count = 0
+        self.promotions = 0   # HIR/ghost -> LIR
+        self.demotions = 0    # LIR đáy stack -> HIR
+        self.ghost_hits = 0   # miss nhưng key còn là ghost trong S
+        self.pruned = 0       # HIR/ghost bị quên ở đáy S
+
+    def __len__(self) -> int:
+        return self._lir_count + len(self._q)
+
+    def __contains__(self, key: Key) -> bool:
+        return self._s.get(key) == "LIR" or key in self._q
+
+    @property
+    def lir_size(self) -> int:
+        return self._lir_count
+
+    @property
+    def hir_size(self) -> int:
+        return len(self._q)
+
+    @property
+    def stack_size(self) -> int:
+        return len(self._s)
+
+    @property
+    def ghost_size(self) -> int:
+        return sum(1 for st in self._s.values() if st == "GHOST")
+
+    def _prune(self) -> None:
+        """Cắt đáy S cho tới khi đáy là LIR (HIR resident vẫn ở trong Q)."""
+        while self._s:
+            bottom_key, bottom_state = next(iter(self._s.items()))
+            if bottom_state == "LIR":
+                break
+            del self._s[bottom_key]
+            self.pruned += 1
+
+    def _evict_hir(self) -> None:
+        """Đẩy key HIR LRU nhất khỏi Q; còn trong S thì thành ghost."""
+        victim, _ = self._q.popitem(last=False)
+        if victim in self._s:
+            self._s[victim] = "GHOST"
+
+    def _promote(self, key: Key) -> None:
+        """Thăng key (HIR resident hoặc ghost, đang trong S) lên LIR.
+
+        Key LIR ở đáy S bị giáng xuống HIR (vào MRU của Q, rời S) để
+        giữ nguyên số lượng LIR; sau đó prune lại đáy.
+        """
+        self._q.pop(key, None)
+        self._s[key] = "LIR"
+        self._s.move_to_end(key)
+        self._lir_count += 1
+        self.promotions += 1
+        if self._lir_count > self.lir_capacity:
+            bottom_key, bottom_state = next(iter(self._s.items()))
+            assert bottom_state == "LIR"  # bất biến prune
+            del self._s[bottom_key]
+            self._q[bottom_key] = None
+            self._lir_count -= 1
+            self.demotions += 1
+        self._prune()
+
+    def access(self, key: Key) -> bool:
+        state = self._s.get(key)
+        if state == "LIR":
+            self.hits += 1
+            was_bottom = next(iter(self._s)) == key
+            self._s.move_to_end(key)
+            if was_bottom:
+                self._prune()
+            return True
+        if key in self._q:  # HIR resident
+            self.hits += 1
+            if state == "HIR":
+                # Quay lại khi còn trong S -> IRR ngắn -> thăng LIR.
+                self._promote(key)
+            else:
+                # Không còn trong S: IRR dài, chỉ làm mới vị trí Q
+                # và đưa lại vào đỉnh S để đo IRR lần tới.
+                self._q.move_to_end(key)
+                self._s[key] = "HIR"
+            return True
+        self.misses += 1
+        if state == "GHOST":
+            # Bị đẩy khỏi Q nhưng quay lại khi còn trong S: IRR vẫn
+            # ngắn hơn độ sâu stack -> nạp lại thẳng lên LIR. Cần một
+            # chỗ resident: đẩy HIR LRU nhất khỏi Q trước.
+            self.ghost_hits += 1
+            if len(self) >= self.capacity and self._q:
+                self._evict_hir()
+            self._promote(key)
+            return False
+        # Key hoàn toàn mới (hoặc đã bị prune quên hẳn).
+        if self._lir_count < self.lir_capacity:
+            # Giai đoạn lấp đầy: chưa đủ LIR thì key mới vào thẳng LIR.
+            self._s[key] = "LIR"
+            self._lir_count += 1
+            return False
+        if self.hir_capacity == 0:  # capacity == 1: thoái hóa thành LRU
+            bottom_key, _ = next(iter(self._s.items()))
+            del self._s[bottom_key]
+            self._lir_count -= 1
+            self._s[key] = "LIR"
+            self._lir_count += 1
+            return False
+        if len(self._q) >= self.hir_capacity:
+            self._evict_hir()
+        self._q[key] = None
+        self._s[key] = "HIR"
         return False

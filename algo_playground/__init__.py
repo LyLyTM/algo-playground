@@ -8,6 +8,7 @@ from .cache import (
     CountMinSketch,
     FIFOCache,
     LFUCache,
+    LIRSCache,
     LRUCache,
     SieveCache,
     TieredCache,
@@ -36,7 +37,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.9.0"
+__version__ = "0.10.0"
 
 __all__ = [
     "ARCCache",
@@ -65,6 +66,7 @@ __all__ = [
     "reconstruct_path",
     "zero_one_bfs",
     "LFUCache",
+    "LIRSCache",
     "LRUCache",
     "SieveCache",
     "TieredCache",

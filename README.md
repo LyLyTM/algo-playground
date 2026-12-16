@@ -2,7 +2,7 @@
 
 Thuật toán viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), mỗi thuật toán kèm **test đối chiếu với oracle** và **benchmark tái lập được** — để thấy rõ khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không.
 
-> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x; v0.7.0 adds an adaptive W-TinyLFU that hill-climbs its window size using per-slot hit density plus ghost-list regret: on a burst trace it expands the window 1% -> 85% and lifts hit-rate 38.94% -> 65.81% (best fixed ratio known in advance: 67.71%), while on Zipf/scan/loop it stays at 1% and matches the fixed optimum; on phase-change traces it beats every fixed ratio (68.03% vs 53.33% best fixed); v0.8.0 adds ARC (Megiddo & Modha, FAST'03) — T1 recency + T2 frequency + ghost lists B1/B2 with self-tuning target p, no admission policy — and pits the two philosophies against each other: ARC nearly matches the adaptive W-TinyLFU on burst (65.20% vs 65.81%) and hits the scan ceiling, but is completely loop-blind (0.00% vs 79.25%) because when the working set exceeds capacity T1 fills the whole cache, evictions bypass the ghost lists, and p never moves; v0.9.0 adds minimum spanning forests (Kruskal with union-find, Prim with a lazy heap, Boruvka) checked against a brute-force oracle on 300 random graphs: in pure Python Kruskal wins every density tested because Timsort runs in C and it stops after n-1 edges (examining only 2,080 of 244,650 edges on a dense graph), while Prim's heap pushes ~E entries through Python-level loops and Boruvka rescans all edges for each of its ~5 phases.
+> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x; v0.7.0 adds an adaptive W-TinyLFU that hill-climbs its window size using per-slot hit density plus ghost-list regret: on a burst trace it expands the window 1% -> 85% and lifts hit-rate 38.94% -> 65.81% (best fixed ratio known in advance: 67.71%), while on Zipf/scan/loop it stays at 1% and matches the fixed optimum; on phase-change traces it beats every fixed ratio (68.03% vs 53.33% best fixed); v0.8.0 adds ARC (Megiddo & Modha, FAST'03) — T1 recency + T2 frequency + ghost lists B1/B2 with self-tuning target p, no admission policy — and pits the two philosophies against each other: ARC nearly matches the adaptive W-TinyLFU on burst (65.20% vs 65.81%) and hits the scan ceiling, but is completely loop-blind (0.00% vs 79.25%) because when the working set exceeds capacity T1 fills the whole cache, evictions bypass the ghost lists, and p never moves; v0.9.0 adds minimum spanning forests (Kruskal with union-find, Prim with a lazy heap, Boruvka) checked against a brute-force oracle on 300 random graphs: in pure Python Kruskal wins every density tested because Timsort runs in C and it stops after n-1 edges (examining only 2,080 of 244,650 edges on a dense graph), while Prim's heap pushes ~E entries through Python-level loops and Boruvka rescans all edges for each of its ~5 phases; v0.10.0 adds LIRS (Jiang & Zhang, SIGMETRICS'02) — inter-reference recency measured by a history stack with ghost entries, fixed 99/1 LIR/HIR split, no admission and no self-tuning: it fixes ARC's loop blindness (78.62% vs 0.00%, near W-TinyLFU's 79.25%) by pinning the first 126 loop keys as LIR and pruning the rest before they can return, and it matches the adaptive W-TinyLFU on phase-change traces (~68%), but it loses on burst (57.84% vs 65.81%) and Zipf (54.55% vs SIEVE 57.17%), a lir_ratio sweep shows no single fixed split wins everywhere (burst wants 50%, loop wants 99%), and its history stack grows to 20,266 entries on a scan trace at capacity 128 — metadata cost the other policies do not pay.
 
 ## v0.1.0 — Tìm chuỗi (string matching)
 
@@ -322,10 +322,46 @@ Trung vị 5 lần, seed cố định, ba thuật toán luôn khớp tổng tr�
 - Trọng số hòa toàn bộ là ca bẫy của Borůvka (các thành phần chọn vòng tròn tạo chu trình); phá hòa theo chỉ số cạnh toàn cục giải quyết — có test đồ thị đầy đủ mọi cạnh trọng số 1 và oracle brute-force 300 đồ thị ngẫu nhiên (kể cả trọng số âm, đồ thị rời) cho cả ba thuật toán.
 
 
+## v0.10.0 — LIRS: đo khoảng cách giữa hai lần dùng (IRR)
+
+LIRS (Jiang & Zhang, SIGMETRICS 2002) không đo "lâu rồi chưa dùng" mà đo *khoảng cách giữa hai lần dùng liên tiếp* tính bằng số key phân biệt chen giữa (inter-reference recency). Cache chia cố định: **LIR ~99%** cho key IRR thấp (gần như không bị đẩy thẳng, chỉ bị giáng khi key khác chứng minh IRR thấp hơn) và **HIR ~1%** quay vòng LRU — nơi duy nhất xảy ra eviction thật. Cơ chế đo là một stack lịch sử `S` chứa key LIR, key HIR resident và cả ghost (key HIR đã bị đẩy, chỉ giữ tên): key HIR/ghost quay lại khi còn trong `S` thì thăng lên LIR, key LIR ở đáy `S` giáng xuống HIR, và `S` luôn được prune để đáy là LIR. Không admission policy, không tự chỉnh tỉ lệ — đối trọng triết lý với cả ARC (v0.8.0) lẫn W-TinyLFU (v0.3.0/v0.7.0).
+
+```python
+from algo_playground import LIRSCache, simulate
+
+cache = LIRSCache(capacity=128)            # LIR 126 + HIR 2
+simulate(cache, trace)                     # -> hit-rate
+cache.promotions, cache.ghost_hits, cache.stack_size
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_lirs.py`)
+
+100.000 truy cập, dung lượng 128, cùng trace/seed với v0.2.0–v0.8.0:
+
+| Kịch bản | LRU | SIEVE | ARC | W-TinyLFU | adaptive | **LIRS** | Belady |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| Zipf alpha=1.0 | 46,26% | **57,17%** | 55,59% | 56,68% | 56,59% | 54,55% | 65,01% |
+| Hotset 64 + scan 20% | 78,24% | 79,73% | 79,73% | 79,73% | 79,73% | **79,73%** | 79,73% |
+| Loop working-set 160 | 0,00% | 0,00% | 0,00% | **79,25%** | **79,25%** | 78,62% | 79,76% |
+| Hotset dịch chuyển | **99,80%** | 99,43% | 99,76% | 99,35% | 99,35% | 99,73% | 99,80% |
+| Burst key mới + nền Zipf | **65,97%** | 53,04% | 65,20% | 38,94% | 65,81% | 57,84% | 74,78% |
+| Đổi pha: loop → burst | 32,89% | 26,16% | 32,65% | 58,75% | **71,27%** | 68,11% | 77,18% |
+| Đổi pha: burst → loop | 33,04% | 33,80% | 32,80% | 45,86% | 68,03% | **68,18%** | 77,24% |
+
+Quét `lir_ratio` (tỉ lệ LIR): Zipf 51,16% (50%) → 54,55% (99%); loop 39,94% → 78,62%; burst ngược lại 65,09% (50%) → 57,84% (99%); hotset dịch chuyển ~99,7% mọi tỉ lệ.
+
+Đọc số liệu cho đúng:
+
+- **LIRS chữa được mù loop của ARC mà không cần admission**: loop 78,62% (ARC/LRU/SIEVE đều 0,00%, W-TinyLFU 79,25%). Cơ chế đo được: 126 key đầu tiên bị "ghim" làm LIR, 34 key còn lại bị prune khỏi stack trước khi quay lại nên *không bao giờ thăng được* (promotions = 0, prune = 21.216) — hit-rate ổn định đúng ~126/160. Đây là mặt trái của cùng một cơ chế: LIRS quyết định rất sớm ai là "dân thường trú" và gần như không xét lại.
+- **Đổi pha thì LIRS ngang ngửa bản adaptive** (68,11%/68,18% vs 71,27%/68,03%) dù tỉ lệ cố định — ghost trong stack cho nó bằng chứng quay lại giống ARC, cộng thêm LIR ghim giữ phần ổn định của pha mới.
+- **Burst và Zipf là điểm yếu**: burst 57,84% thua xa LRU/ARC/adaptive (~65–66%) vì key burst mới cần thời gian "chứng minh IRR" qua tầng HIR chỉ có 2 chỗ; Zipf 54,55% thua SIEVE 57,17%. Quét tỉ lệ cho thấy không tỉ lệ cố định nào thắng mọi trace (burst muốn LIR 50%, loop muốn 99%) — đúng bài học v0.7.0/v0.8.0: thích ứng tỉ lệ là thứ đáng giá, LIRS gốc không có.
+- **Chi phí metadata thật**: stack lịch sử phình tới **20.266 mục** ở trace scan (dung lượng 128) vì ghost scan nằm trên các LIR hotset và không bị prune cho tới khi đáy stack được chạm tới. Các chính sách khác trong repo giữ metadata O(capacity); LIRS đổi bộ nhớ metadata lấy chất lượng quyết định — khi cài thật phải chặn độ sâu stack và chấp nhận đổi chất lượng lấy giới hạn đó.
+
+
 ## Chạy test
 
 ``bash
-python -m unittest discover -s tests -v   # 92 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên, MST đối chiếu oracle brute-force trên 300 đồ thị ngẫu nhiên
+python -m unittest discover -s tests -v   # 97 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên, MST đối chiếu oracle brute-force trên 300 đồ thị ngẫu nhiên, LIRS kiểm bất biến stack/Q sau mọi truy cập ở 7 dung lượng × 3 tỉ lệ LIR
 ``
 
 ## Lộ trình
@@ -336,7 +372,7 @@ python -m unittest discover -s tests -v   # 92 test: 1.100 ca tìm chuỗi + 300
 - [x] Admission policy chống loop (W-TinyLFU + Count-Min Sketch) — v0.3.0, loop 0% → 79,25%
 - [x] Tự chỉnh tỉ lệ window (hill-climbing như Caffeine) — v0.7.0, burst 38,94% → 65,81%, đổi pha thắng mọi tỉ lệ cố định
 - [x] ARC (ghost list B1/B2, tự chỉnh p) đối đầu W-TinyLFU — v0.8.0, ARC mù loop 0% vs 79,25%
-- [ ] LIRS so sánh
+- [x] LIRS (IRR + stack ghost, tỉ lệ LIR/HIR cố định) đối đầu ARC/W-TinyLFU — v0.10.0, chữa mù loop 0% → 78,62% nhưng thua burst/Zipf và stack phình 20k mục ở scan
 - [x] Cây khung nhỏ nhất Kruskal/Prim/Borůvka + Union-Find — v0.9.0, Kruskal thắng mọi mật độ ở Python nhờ sắp xếp C + dừng sớm
 - [x] Cấu trúc xác suất: Bloom filter, HyperLogLog, Count Sketch kèm sai số đo thật — v0.4.0 (Count–Min Sketch ở v0.3.0)
 
