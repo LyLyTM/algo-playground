@@ -24,6 +24,7 @@ from .graph import (
     zero_one_bfs,
 )
 from .probabilistic import BloomFilter, CountSketch, HyperLogLog
+from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
 from .string_search import (
     AhoCorasick,
     horspool_search,
@@ -32,7 +33,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
     "AhoCorasick",
@@ -58,6 +59,10 @@ __all__ = [
     "TieredCache",
     "WindowTinyLFUCache",
     "simulate",
+    "SortStats",
+    "introsort",
+    "radix_sort_int",
+    "timsort_lite",
     "horspool_search",
     "kmp_search",
     "naive_search",

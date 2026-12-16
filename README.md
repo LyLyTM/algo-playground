@@ -2,7 +2,7 @@
 
 Thuật toán viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), mỗi thuật toán kèm **test đối chiếu với oracle** và **benchmark tái lập được** — để thấy rõ khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không.
 
-> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted.
+> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x.
 
 ## v0.1.0 — Tìm chuỗi (string matching)
 
@@ -16,13 +16,13 @@ Mọi hàm trả về vị trí bắt đầu của **mọi** lần xuất hiện
 | `rabin_karp_search` | O(n+m) trung bình | Lọc bằng rolling hash; nền cho tìm nhiều pattern cùng độ dài |
 | `AhoCorasick` | O(n + Σ\|pattern\| + kết quả) | **Nhiều pattern** trong một lượt quét: lọc từ khóa, quét log, motif DNA |
 
-```python
+``python
 from algo_playground import kmp_search, AhoCorasick
 
 kmp_search("ababab", "abab")            # [0, 2]  (chồng lấn)
 ac = AhoCorasick(["he", "she", "hers"])
 ac.search("ushers")                     # [(1, 1), (2, 0), (2, 3)]
-```
+``
 
 ## Benchmark (tái lập: `python benchmarks/bench_string_search.py`)
 
@@ -48,14 +48,14 @@ Nhiều pattern: **Aho–Corasick 59 ms** so với chạy KMP cho từng pattern
 
 Mọi chính sách dùng chung giao diện `access(key) -> bool` nên cùng một trace chạy qua tất cả để so hit-rate công bằng. **Belady** (biết trước tương lai, đẩy key dùng lại xa nhất) là trần tối ưu — mốc đo "còn cách tối ưu bao xa". **SIEVE** (NSDI'24) chèn phần tử mới ở đầu, hit chỉ bật bit `visited`, kim quét từ đuôi xóa bit và đẩy phần tử chưa từng được hit lại. **TieredCache** hai tầng loại trừ nhau (L1 nhỏ/nhanh, L2 lớn/chậm; hit L2 thăng lên L1, bị đẩy khỏi L1 giáng xuống L2) mô phỏng nạp weight SSD→RAM→VRAM theo chi phí từng tầng.
 
-```python
+``python
 from algo_playground import SieveCache, TieredCache, simulate
 
 cache = SieveCache(capacity=128)
 simulate(cache, trace)          # -> hit-rate
 tiered = TieredCache(32, 512, cost_l1=1, cost_l2=10, cost_miss=100)
 tiered.access(key)              # 'l1' | 'l2' | 'miss'
-```
+``
 
 ### Benchmark (tái lập: `python benchmarks/bench_cache.py`)
 
@@ -79,12 +79,12 @@ tiered.access(key)              # 'l1' | 'l2' | 'miss'
 
 Vấn đề của v0.2.0: khi working-set lặp vòng lớn hơn cache một chút, **mọi** chính sách trực tuyến đều đạt 0% — key vừa bị đẩy ra là key sắp dùng lại. Thuốc không nằm ở thứ tự đẩy ra mà ở **quyết định cho ai vào**: W-TinyLFU (Einziger et al. 2017, nền của Caffeine) giữ một *window* LRU nhỏ (~1%) hấp thụ burst, phần chính chia *probation* (~20%) / *protected* (~80%). Key rời window muốn vào main phải **đấu tần suất** với nạn nhân ở đuôi probation, tần suất ước lượng bằng **Count-Min Sketch** (bộ đếm 4-bit bão hòa, chia đôi định kỳ để aging). Thua đấu → loại thẳng, không phá cache.
 
-```python
+``python
 from algo_playground import WindowTinyLFUCache, simulate
 
 cache = WindowTinyLFUCache(capacity=128)
 simulate(cache, trace)          # cache.rejections = số ứng viên bị từ chối
-```
+``
 
 Cùng benchmark v0.2.0 (100.000 truy cập, dung lượng 128):
 
@@ -106,7 +106,7 @@ Cùng benchmark v0.2.0 (100.000 truy cập, dung lượng 128):
 
 Ba câu hỏi, bộ nhớ cố định, sai số có kiểm soát — hàm băm ổn định (blake2b) nên mọi số liệu tái lập được. **Bloom filter**: "đã thấy key này chưa?" — không bao giờ âm tính giả, dương tính giả theo tỉ lệ chọn trước, kích thước suy từ công thức tối ưu. **HyperLogLog**: "bao nhiêu key phân biệt?" — sai số ~1,04/√m, có hiệu chỉnh linear counting cho vùng nhỏ, gộp được (merge = hợp). **Count Sketch**: "key này xuất hiện mấy lần?" — ước lượng không thiên lệch bằng trung vị các hàng có dấu, khác Count-Min Sketch (v0.3.0) vốn chỉ ước lượng cao hơn thật.
 
-```python
+``python
 from algo_playground import BloomFilter, HyperLogLog, CountSketch
 
 bf = BloomFilter(capacity=100_000, false_positive_rate=0.01)
@@ -115,7 +115,7 @@ hll = HyperLogLog(precision=14)     # 16 KiB cố định, sai số ~0,81%
 hll.update(stream); hll.estimate()
 cs = CountSketch(width=4096, depth=5)
 cs.add(key); cs.estimate(key)
-```
+``
 
 ### Benchmark (tái lập: `python benchmarks/bench_probabilistic.py`)
 
@@ -153,13 +153,13 @@ Count Sketch, stream Zipf 200.000 lượt / 5.000 key, depth=5:
 
 Năm thuật toán cho năm tình huống, cùng định dạng đồ thị `node -> [(neighbor, weight)]`, mỗi hàm đếm **số đỉnh đã mở** để benchmark đo phần việc thật chứ không chỉ thời gian. **Dijkstra** (binary heap, lazy deletion, dừng sớm khi có target) là mốc chuẩn. **A\*** thêm heuristic admissible dẫn đường, phá hòa `f` bằng `g` lớn hơn (đỉnh sâu hơn). **Dijkstra hai chiều** chạy frontier xuôi + frontier ngược trên đồ thị đảo cạnh, dừng theo điều kiện `top_f + top_b >= mu` (dừng ở lần chạm nhau đầu tiên là sai — có test phản ví dụ). **0-1 BFS** dùng deque thay heap khi trọng số chỉ 0/1. **Bellman–Ford** nhận trọng số âm, ném `NegativeCycleError` khi chu trình âm tới được từ nguồn (chu trình âm không tới được thì bỏ qua).
 
-```python
+``python
 from algo_playground import dijkstra, a_star, bidirectional_dijkstra, zero_one_bfs, bellman_ford
 
 dist, prev, expanded = dijkstra(graph, source, target=goal)
 path, cost, expanded = a_star(graph, source, goal, heuristic)  # heuristic(node) -> ước lượng còn lại
 path, cost, expanded = bidirectional_dijkstra(graph, source, goal)
-```
+``
 
 ### Benchmark (tái lập: `python benchmarks/bench_graph.py`)
 
@@ -180,15 +180,53 @@ Trung vị 3–5 lần chạy, seed cố định. Số tuyệt đối tùy máy 
 - **Bellman–Ford đắt**: n=400 mật độ 5% tốn ~20 ms so với ~3 ms của Dijkstra (~7×), kể cả khi đã hội tụ sớm. Chỉ trả giá đó khi có trọng số âm thật.
 
 
+## v0.6.0 — Sắp xếp: introsort, radix sort, timsort thu nhỏ
+
+Ba triết lý cho cùng một bài toán, mọi hàm nhận `stats=SortStats()` để đếm số lần so sánh/di chuyển thật. **Introsort**: quicksort phân hoạch 3 chiều Bentley–McIlroy (phần tử bằng pivot dồn về hai đầu rồi hoán vào giữa), pivot median-of-3, đoạn ≤16 dùng insertion sort, độ sâu vượt `2·floor(log2 n)` thì heapsort cứu hộ — bảo đảm O(n log n) kể cả ca đối kháng. Không ổn định. **Radix sort**: LSD theo cụm 11 bit, mỗi lượt counting sort ổn định, khóa dịch bởi `-min` nên nhận cả số âm/số rất lớn; số lượt suy từ khoảng giá trị, không so sánh phần tử nào. **Timsort thu nhỏ**: phát hiện run tự nhiên tăng/giảm, kéo run ngắn lên minrun (32–64) bằng insertion sort ổn định, gộp theo bất biến ngăn xếp TimSort; ổn định, nhưng bỏ galloping của bản gốc.
+
+``python
+from algo_playground import SortStats, introsort, radix_sort_int, timsort_lite
+
+stats = SortStats()
+introsort(data, stats=stats)        # stats.comparisons, stats.heapsort_fallbacks
+radix_sort_int(data)                # khóa int, âm/lớn đều được, ổn định
+timsort_lite(data, key=len)         # ổn định, khai thác trật tự sẵn có
+``
+
+### Benchmark (tái lập: `python benchmarks/bench_sorting.py`)
+
+n = 50.000, trung vị 5 lần, seed cố định. `sorted()` là Timsort C của CPython — mốc tham chiếu, không phải đối thủ công bằng.
+
+| Phân phối | introsort | radix | timsort-lite | sorted() C |
+|---|---:|---:|---:|---:|
+| Ngẫu nhiên 32-bit | 213 ms / 889k cmp | **148 ms / 0 cmp** | 356 ms / 1.143k cmp | 17,0 ms |
+| Đã sắp xếp | 101 ms / 654k cmp | 83 ms | **20 ms / 50k cmp** | 0,3 ms |
+| Đảo ngược | 99 ms / 654k cmp | 86 ms | **27 ms / 50k cmp** | 0,4 ms |
+| Gần sắp xếp (1% hoán đổi) | 91 ms / 656k cmp | **86 ms** | 151 ms / 551k cmp | 1,4 ms |
+| Ít giá trị phân biệt (5) | **51 ms / 130k cmp** | 58 ms | 256 ms / 979k cmp | 4,6 ms |
+| Toàn bằng nhau | 28 ms / 50k cmp | 29 ms | **19 ms / 50k cmp** | 0,3 ms |
+| Organ pipe | 325 ms / 2.140k cmp | 84 ms | **38 ms / 100k cmp** | 0,7 ms |
+| Sawtooth (chu kỳ 97) | 71 ms / 338k cmp | **61 ms** | 155 ms / 545k cmp | 1,9 ms |
+
+Radix theo khoảng giá trị (n = 50.000): 0..255 → 1 lượt, 54 ms; 0..2¹⁶ → 2 lượt, 105 ms; 0..2³² → 3 lượt, 137 ms; 0..2⁶⁴ → 6 lượt, 271 ms.
+
+Đọc số liệu cho đúng:
+
+- **Không thuật toán nào thắng mọi phân phối.** Radix thắng dữ liệu ngẫu nhiên/không cấu trúc vì chi phí chỉ phụ thuộc khoảng giá trị (3 lượt cho 32-bit) chứ không phụ thuộc trật tự; nhưng khoảng 64-bit (6 lượt, 271 ms) thì thua cả introsort. Timsort-lite thắng dữ liệu có cấu trúc; introsort thắng khi ít giá trị phân biệt nhờ phân hoạch 3 chiều loại cả cụm bằng nhau trong một lượt (130k so sánh).
+- **Cách phân hoạch quan trọng hơn vẻ ngoài**: bản đầu dùng phân hoạch Dutch national flag, trên dữ liệu đã sắp xếp nó tự xáo trộn đến mức pivot median-of-3 chia lệch liên tục — 567 ms, 2,67 triệu so sánh, 14 lần heapsort cứu hộ. Đổi sang Bentley–McIlroy (quét hai đầu, ít phá trật tự): 101 ms, 654k so sánh, 0 lần cứu hộ. Cùng độ phức tạp lý thuyết, khác nhau 5,6×.
+- **Organ pipe là ca đối kháng của median-of-3**: pivot luôn gần giá trị nhỏ nhất nên introsort phải cứu hộ heapsort 169 lần (325 ms) — đúng vai trò của introsort là *không sụp* O(n²), không phải nhanh. Cùng dữ liệu đó timsort-lite chỉ thấy 2 run nên xong trong 38 ms/100k so sánh. Bài học: thuật toán khai thác cấu trúc thắng thuật toán chống đối kháng khi cấu trúc có thật.
+- **Timsort-lite thua trên dữ liệu ngẫu nhiên** (356 ms, nhiều so sánh nhất): run tự nhiên ngắn, phải insertion-sort kéo lên minrun rồi gộp nhiều tầng — trả giá cho tính ổn định và khả năng thích ứng mà dữ liệu ngẫu nhiên không dùng tới. Và **sorted() C nhanh hơn mọi bản Python thuần 10–70×**: trong Python thật, đừng tự viết sắp xếp để đua tốc độ; viết để hiểu, hoặc khi khóa/cấu trúc đặc biệt (radix cho số nguyên khoảng hẹp là ngoại lệ đáng cân nhắc ở ngôn ngữ biên dịch).
+
+
 ## Chạy test
 
-```bash
-python -m unittest discover -s tests -v   # 57 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên
-```
+``bash
+python -m unittest discover -s tests -v   # 72 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên
+``
 
 ## Lộ trình
 
-- [ ] Sắp xếp: introsort, radix sort, timsort thu nhỏ — benchmark theo phân phối dữ liệu
+- [x] Sắp xếp: introsort (Bentley–McIlroy), radix sort, timsort thu nhỏ — benchmark 8 phân phối — v0.6.0
 - [x] Đồ thị: Dijkstra/A*/hai chiều/0-1 BFS/Bellman–Ford kèm số đỉnh mở — v0.5.0 (Fibonacci heap thực tế để sau)
 - [x] Cache phân tầng (FIFO/LRU/LFU/CLOCK/SIEVE/Belady) mô phỏng nạp weight SSD→RAM→VRAM — v0.2.0
 - [x] Admission policy chống loop (W-TinyLFU + Count-Min Sketch) — v0.3.0, loop 0% → 79,25%
