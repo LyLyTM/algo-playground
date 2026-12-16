@@ -2,7 +2,7 @@
 
 Thuật toán viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), mỗi thuật toán kèm **test đối chiếu với oracle** và **benchmark tái lập được** — để thấy rõ khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không.
 
-> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling.
+> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables.
 
 ## v0.1.0 — Tìm chuỗi (string matching)
 
@@ -102,10 +102,57 @@ Cùng benchmark v0.2.0 (100.000 truy cập, dung lượng 128):
 - **Hotset dịch chuyển không sụp như LFU** (99,35% vs 63,78%): aging chia đôi bộ đếm sketch khiến tần suất hot cũ phai dần, key hot mới thắng đấu sau một thời gian ngắn.
 - **Zipf thua SIEVE một chút** (56,68% vs 57,17%): window 1% + admission bảo thủ không tối ưu cho phân phối lệch mượt; Caffeine thật dùng hill-climbing tự chỉnh tỉ lệ window — để dành nghiên cứu sau, ghi rõ thay vì giấu.
 
+## v0.4.0 — Cấu trúc xác suất: Bloom filter, HyperLogLog, Count Sketch
+
+Ba câu hỏi, bộ nhớ cố định, sai số có kiểm soát — hàm băm ổn định (blake2b) nên mọi số liệu tái lập được. **Bloom filter**: "đã thấy key này chưa?" — không bao giờ âm tính giả, dương tính giả theo tỉ lệ chọn trước, kích thước suy từ công thức tối ưu. **HyperLogLog**: "bao nhiêu key phân biệt?" — sai số ~1,04/√m, có hiệu chỉnh linear counting cho vùng nhỏ, gộp được (merge = hợp). **Count Sketch**: "key này xuất hiện mấy lần?" — ước lượng không thiên lệch bằng trung vị các hàng có dấu, khác Count-Min Sketch (v0.3.0) vốn chỉ ước lượng cao hơn thật.
+
+```python
+from algo_playground import BloomFilter, HyperLogLog, CountSketch
+
+bf = BloomFilter(capacity=100_000, false_positive_rate=0.01)
+bf.add("key"); "key" in bf          # True, không bao giờ âm tính giả
+hll = HyperLogLog(precision=14)     # 16 KiB cố định, sai số ~0,81%
+hll.update(stream); hll.estimate()
+cs = CountSketch(width=4096, depth=5)
+cs.add(key); cs.estimate(key)
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_probabilistic.py`)
+
+Bloom filter, 100.000 key, dò 100.000 key lạ:
+
+| bit/key | k | FPR đo thật | FPR lý thuyết | Bộ nhớ |
+|---:|---:|---:|---:|---:|
+| 4 | 3 | 14,54% | 14,66% | 49 KiB |
+| 8 | 6 | 2,10% | 2,16% | 98 KiB |
+| 10 | 7 | 0,88% | 0,82% | 122 KiB |
+| 16 | 11 | 0,042% | 0,046% | 195 KiB |
+| 24 | 17 | 0,001% | 0,001% | 293 KiB |
+
+Để so sánh: `set` Python chứa 100.000 int tốn ~4.096 KiB (chưa kể object int) — Bloom 10 bit/key nhỏ hơn ~34×. Tốc độ Python thuần: add ~448 ms/100k, dò ~331 ms/100k (k=7).
+
+HyperLogLog, n=100.000: p=8 (0,25 KiB) sai +6,17%; p=12 (4 KiB) +1,80%; **p=14 (16 KiB) +0,29%** (1σ lý thuyết 0,81%); p=16 (64 KiB) +0,03%. Theo n với p=14: n=10 → 10,0; n=1.000 → +0,42%; n=1.000.000 → −1,02% — cùng 16 KiB cho mọi n, và linear counting giữ vùng nhỏ chính xác (thiếu nó, n=10 sẽ ước lượng ra hàng nghìn).
+
+Count Sketch, stream Zipf 200.000 lượt / 5.000 key, depth=5:
+
+| width | Bộ nhớ (int64) | MAE toàn bộ | Heavy-hitter (top 20) sai | Key hiếm (≤5 lần) MAE |
+|---:|---:|---:|---:|---:|
+| 256 | 10 KiB | 103,83 | 4,72% | 91,47 |
+| 1.024 | 40 KiB | 23,12 | 0,77% | 22,78 |
+| 4.096 | 160 KiB | 4,13 | 0,26% | 4,13 |
+| 16.384 | 640 KiB | 0,23 | 0,03% | 0,29 |
+
+Đọc số liệu cho đúng:
+
+- **FPR Bloom bám lý thuyết sát** ở mọi mức bit/key — công thức chọn kích thước đáng tin, nhưng chỉ khi không vượt capacity: nạp 10× capacity thì FPR vọt trên 50% (có test), filter không tự cảnh báo nên phải tự đếm hoặc dùng `estimated_fpr()`.
+- **HLL đánh đổi bộ nhớ–sai số rất rẻ**: 16 KiB đếm được cả triệu key trong ~1%; nhưng sai số là ngẫu nhiên theo dữ liệu (n=100.000 ở p=12 sai +1,80%, hơn 1σ) — đừng dùng khi cần con số chính xác tuyệt đối.
+- **Count Sketch giỏi heavy-hitter, tệ key hiếm**: width=4.096 thì top-20 chỉ sai 0,26% nhưng key xuất hiện ≤5 lần có MAE 4,13 — nhiễu va chạm nuốt tín hiệu nhỏ. Muốn đếm key hiếm cần width lớn hơn nhiều hoặc cấu trúc khác.
+- **Không thiên lệch ≠ chính xác hơn**: cùng 5.120 bộ đếm trên stream nhỏ, Count-Min MAE 1,68 nhưng thiên lệch +1,68 (luôn ước lượng cao hơn thật, sai số nhỏ nhất = 0); Count Sketch MAE 2,56 nhưng thiên lệch chỉ +0,06. Chọn theo nhu cầu: chặn trên an toàn (admission policy) → Count-Min; ước lượng trung thực để cộng/trung bình → Count Sketch.
+
 ## Chạy test
 
 ```bash
-python -m unittest discover -s tests -v   # 26 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU
+python -m unittest discover -s tests -v   # 43 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật
 ```
 
 ## Lộ trình
@@ -115,7 +162,7 @@ python -m unittest discover -s tests -v   # 26 test: 1.100 ca tìm chuỗi + 300
 - [x] Cache phân tầng (FIFO/LRU/LFU/CLOCK/SIEVE/Belady) mô phỏng nạp weight SSD→RAM→VRAM — v0.2.0
 - [x] Admission policy chống loop (W-TinyLFU + Count-Min Sketch) — v0.3.0, loop 0% → 79,25%
 - [ ] Tự chỉnh tỉ lệ window (hill-climbing như Caffeine), LIRS/ARC so sánh
-- [ ] Cấu trúc xác suất: Bloom filter, Count–Min Sketch, HyperLogLog kèm sai số đo thật
+- [x] Cấu trúc xác suất: Bloom filter, HyperLogLog, Count Sketch kèm sai số đo thật — v0.4.0 (Count–Min Sketch ở v0.3.0)
 
 ## Giấy phép
 

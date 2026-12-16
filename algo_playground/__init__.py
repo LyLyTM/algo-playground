@@ -12,6 +12,7 @@ from .cache import (
     WindowTinyLFUCache,
     simulate,
 )
+from .probabilistic import BloomFilter, CountSketch, HyperLogLog
 from .string_search import (
     AhoCorasick,
     horspool_search,
@@ -20,14 +21,17 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.3.0"
+__version__ = "0.4.0"
 
 __all__ = [
     "AhoCorasick",
     "BeladyCache",
+    "BloomFilter",
     "ClockCache",
     "CountMinSketch",
+    "CountSketch",
     "FIFOCache",
+    "HyperLogLog",
     "LFUCache",
     "LRUCache",
     "SieveCache",
