@@ -14,6 +14,7 @@ from .cache import (
     WindowTinyLFUCache,
     simulate,
 )
+from .mst import MSTResult, MSTStats, UnionFind, boruvka, kruskal, prim
 from .graph import (
     NegativeCycleError,
     PathResult,
@@ -35,7 +36,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "ARCCache",
@@ -48,6 +49,12 @@ __all__ = [
     "CountSketch",
     "FIFOCache",
     "HyperLogLog",
+    "MSTResult",
+    "MSTStats",
+    "UnionFind",
+    "boruvka",
+    "kruskal",
+    "prim",
     "NegativeCycleError",
     "PathResult",
     "ShortestPaths",

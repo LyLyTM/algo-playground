@@ -2,7 +2,7 @@
 
 Thuật toán viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), mỗi thuật toán kèm **test đối chiếu với oracle** và **benchmark tái lập được** — để thấy rõ khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không.
 
-> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x; v0.7.0 adds an adaptive W-TinyLFU that hill-climbs its window size using per-slot hit density plus ghost-list regret: on a burst trace it expands the window 1% -> 85% and lifts hit-rate 38.94% -> 65.81% (best fixed ratio known in advance: 67.71%), while on Zipf/scan/loop it stays at 1% and matches the fixed optimum; on phase-change traces it beats every fixed ratio (68.03% vs 53.33% best fixed); v0.8.0 adds ARC (Megiddo & Modha, FAST'03) — T1 recency + T2 frequency + ghost lists B1/B2 with self-tuning target p, no admission policy — and pits the two philosophies against each other: ARC nearly matches the adaptive W-TinyLFU on burst (65.20% vs 65.81%) and hits the scan ceiling, but is completely loop-blind (0.00% vs 79.25%) because when the working set exceeds capacity T1 fills the whole cache, evictions bypass the ghost lists, and p never moves.
+> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x; v0.7.0 adds an adaptive W-TinyLFU that hill-climbs its window size using per-slot hit density plus ghost-list regret: on a burst trace it expands the window 1% -> 85% and lifts hit-rate 38.94% -> 65.81% (best fixed ratio known in advance: 67.71%), while on Zipf/scan/loop it stays at 1% and matches the fixed optimum; on phase-change traces it beats every fixed ratio (68.03% vs 53.33% best fixed); v0.8.0 adds ARC (Megiddo & Modha, FAST'03) — T1 recency + T2 frequency + ghost lists B1/B2 with self-tuning target p, no admission policy — and pits the two philosophies against each other: ARC nearly matches the adaptive W-TinyLFU on burst (65.20% vs 65.81%) and hits the scan ceiling, but is completely loop-blind (0.00% vs 79.25%) because when the working set exceeds capacity T1 fills the whole cache, evictions bypass the ghost lists, and p never moves; v0.9.0 adds minimum spanning forests (Kruskal with union-find, Prim with a lazy heap, Boruvka) checked against a brute-force oracle on 300 random graphs: in pure Python Kruskal wins every density tested because Timsort runs in C and it stops after n-1 edges (examining only 2,080 of 244,650 edges on a dense graph), while Prim's heap pushes ~E entries through Python-level loops and Boruvka rescans all edges for each of its ~5 phases.
 
 ## v0.1.0 — Tìm chuỗi (string matching)
 
@@ -290,10 +290,42 @@ cache.ghost_hits_b1, cache.ghost_hits_b2     # bằng chứng hối tiếc hai p
 - **Zipf ARC thua SIEVE** (55,59% vs 57,17%): T2 phình tới 119/128 slot, `p` chỉ còn 8 — ARC đặt cược gần hết vào frequency, trong khi đuôi Zipf thưởng cơ chế "tha" của SIEVE hơn.
 - Đổi pha có chứa loop thì ARC sụp cùng LRU (~33%) vì pha loop kéo hit về 0 bất kể pha kia tốt thế nào; ghost B2 ở burst→loop lên tới 50.391 lần — bằng chứng hối tiếc ngập tràn nhưng không có admission thì không hành động được.
 
+## v0.9.0 — Cây khung nhỏ nhất: Kruskal, Prim, Borůvka + Union-Find
+
+Ba triết lý cho cùng một bài toán (đồ thị vô hướng, cạnh `(u, v, w)`, đỉnh `0..n-1`): **Kruskal** sắp xếp mọi cạnh rồi lấy cạnh rẻ nhất không tạo chu trình (Union-Find nén đường + hợp theo hạng, dừng sớm khi đủ n−1 cạnh); **Prim** mọc một cây duy nhất bằng binary heap + lazy deletion, tự khởi động lại ở mỗi thành phần; **Borůvka** cho mỗi thành phần đồng thời chọn cạnh rẻ nhất ra ngoài (phá hòa theo chỉ số cạnh để trọng số bằng nhau không tạo chu trình), số thành phần giảm ít nhất một nửa mỗi pha. Cả ba trả **rừng khung nhỏ nhất** khi đồ thị rời, bỏ self-loop, nhận trọng số âm. `MSTStats` đếm cạnh đã xét / heap push / số pha.
+
+```python
+from algo_playground import MSTStats, boruvka, kruskal, prim
+
+stats = MSTStats()
+result = kruskal(n, edges, stats=stats)   # result.edges, .total_weight, .components
+prim(n, edges); boruvka(n, edges)         # cùng total_weight, cạnh có thể khác khi hòa
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_mst.py`)
+
+Trung vị 5 lần, seed cố định, ba thuật toán luôn khớp tổng trọng số (benchmark tự assert):
+
+| Kịch bản | Kruskal | Prim | Borůvka |
+|---|---:|---:|---:|
+| Thưa n=5.000, E=20.000 (4n) | **31,6 ms** (xét 19.362 cạnh) | 68,7 ms (20.000 push) | 123,4 ms (5 pha) |
+| Vừa n=2.000, E=80.000 (40n) | **77,6 ms** (xét 8.283) | 366,8 ms | 458,9 ms (5 pha) |
+| Dày đầy đủ n=700, E=244.650 | **213,4 ms** (xét 2.080) | 1.258,4 ms | 1.166,4 ms (5 pha) |
+| Euclid đầy đủ n=700 | **229,7 ms** (xét 2.908) | 1.267,7 ms | 1.214,4 ms (5 pha) |
+| Cây rẻ + 200k cạnh nặng, n=2.000 | **88,8 ms** (xét 1.999) | 1.249,9 ms | 309,3 ms (1 pha) |
+
+Đọc số liệu cho đúng:
+
+- **Kruskal thắng mọi mật độ ở Python thuần**, ngược trực giác sách giáo khoa "đồ thị dày thì Prim": sắp xếp chạy ở C (Timsort) và Kruskal **dừng sớm** — đồ thị dày đầy đủ chỉ xét 2.080/244.650 cạnh đầu tiên đã đủ cây, phần còn lại chỉ tốn chi phí sắp xếp. Prim đẩy ~E mục qua heap bằng vòng lặp Python (244.650 push) nên chậm ~6× ở đồ thị dày dù độ phức tạp tiệm cận đẹp hơn.
+- **Borůvka chỉ có ~5 pha** (đúng lý thuyết log) nhưng mỗi pha quét lại toàn bộ E cạnh bằng Python: 5 × 244.650 lượt xét. Giá trị của Borůvka là song song hóa (mỗi thành phần chọn độc lập) — ở một luồng Python nó không có cửa; ca "cây rẻ + cạnh nặng" nó xong trong 1 pha nên nhanh hơn Prim 4×.
+- **Dừng sớm là siêu năng lực của Kruskal**: ca cây rẻ + 200k cạnh nặng, Kruskal xét đúng 1.999 cạnh; Prim/Borůvka vẫn phải chạm mọi cạnh ít nhất một lần. Ngược lại đồ thị thưa trọng số đều thì Kruskal xét gần hết cạnh (19.362/20.000) — lợi thế dừng sớm teo lại, chỉ còn lợi thế hằng số C.
+- Trọng số hòa toàn bộ là ca bẫy của Borůvka (các thành phần chọn vòng tròn tạo chu trình); phá hòa theo chỉ số cạnh toàn cục giải quyết — có test đồ thị đầy đủ mọi cạnh trọng số 1 và oracle brute-force 300 đồ thị ngẫu nhiên (kể cả trọng số âm, đồ thị rời) cho cả ba thuật toán.
+
+
 ## Chạy test
 
 ``bash
-python -m unittest discover -s tests -v   # 81 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên
+python -m unittest discover -s tests -v   # 92 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên, MST đối chiếu oracle brute-force trên 300 đồ thị ngẫu nhiên
 ``
 
 ## Lộ trình
@@ -305,6 +337,7 @@ python -m unittest discover -s tests -v   # 81 test: 1.100 ca tìm chuỗi + 300
 - [x] Tự chỉnh tỉ lệ window (hill-climbing như Caffeine) — v0.7.0, burst 38,94% → 65,81%, đổi pha thắng mọi tỉ lệ cố định
 - [x] ARC (ghost list B1/B2, tự chỉnh p) đối đầu W-TinyLFU — v0.8.0, ARC mù loop 0% vs 79,25%
 - [ ] LIRS so sánh
+- [x] Cây khung nhỏ nhất Kruskal/Prim/Borůvka + Union-Find — v0.9.0, Kruskal thắng mọi mật độ ở Python nhờ sắp xếp C + dừng sớm
 - [x] Cấu trúc xác suất: Bloom filter, HyperLogLog, Count Sketch kèm sai số đo thật — v0.4.0 (Count–Min Sketch ở v0.3.0)
 
 ## Giấy phép
