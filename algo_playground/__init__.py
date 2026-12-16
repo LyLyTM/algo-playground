@@ -15,6 +15,7 @@ from .cache import (
     WindowTinyLFUCache,
     simulate,
 )
+from .ordered import SkipListMap, TreapMap
 from .mst import MSTResult, MSTStats, UnionFind, boruvka, kruskal, prim
 from .graph import (
     NegativeCycleError,
@@ -37,7 +38,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.10.0"
+__version__ = "0.11.0"
 
 __all__ = [
     "ARCCache",
@@ -69,6 +70,8 @@ __all__ = [
     "LIRSCache",
     "LRUCache",
     "SieveCache",
+    "SkipListMap",
+    "TreapMap",
     "TieredCache",
     "WindowTinyLFUCache",
     "simulate",
