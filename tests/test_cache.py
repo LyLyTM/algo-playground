@@ -150,3 +150,74 @@ class TestTiered(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class TestCountMinSketch(unittest.TestCase):
+    def test_estimate_never_below_true_without_aging(self):
+        from algo_playground.cache import CountMinSketch
+
+        sketch = CountMinSketch(width=512, depth=4, sample_size=10**9)
+        truth = {}
+        rng = random.Random(7)
+        for _ in range(3000):
+            key = rng.randrange(200)
+            sketch.increment(key)
+            truth[key] = truth.get(key, 0) + 1
+        for key, count in truth.items():
+            # Bão hòa 15 nên chỉ so với min(count, 15); va chạm chỉ làm tăng.
+            self.assertGreaterEqual(sketch.estimate(key), min(count, 15))
+
+    def test_aging_halves_counters(self):
+        from algo_playground.cache import CountMinSketch
+
+        sketch = CountMinSketch(width=256, depth=4, sample_size=100)
+        for _ in range(15):
+            sketch.increment("hot")
+        self.assertEqual(sketch.estimate("hot"), 15)
+        for i in range(200):  # đủ để kích hoạt aging ít nhất một lần
+            sketch.increment(f"other-{i}")
+        self.assertGreaterEqual(sketch.resets, 1)
+        self.assertLess(sketch.estimate("hot"), 15)
+
+
+class TestWindowTinyLFU(unittest.TestCase):
+    def test_loop_blind_spot_fixed(self):
+        from algo_playground.cache import WindowTinyLFUCache
+
+        trace = [i % 160 for i in range(20_000)]
+        cache = WindowTinyLFUCache(128)
+        rate = simulate(cache, trace)
+        self.assertGreater(rate, 0.70)  # LRU/FIFO/SIEVE đều 0% ở kịch bản này
+        self.assertGreater(cache.rejections, 0)
+
+    def test_scan_does_not_flush_hotset(self):
+        from algo_playground.cache import WindowTinyLFUCache
+
+        rng = random.Random(11)
+        trace, scan = [], 1_000_000
+        for _ in range(20_000):
+            if rng.random() < 0.8:
+                trace.append(rng.randrange(64))
+            else:
+                trace.append(scan)
+                scan += 1
+        self.assertGreater(simulate(WindowTinyLFUCache(128), trace), 0.75)
+
+    def test_shifting_hotset_recovers(self):
+        from algo_playground.cache import WindowTinyLFUCache
+
+        rng = random.Random(13)
+        trace = [rng.randrange(100) for _ in range(10_000)] + [
+            100 + rng.randrange(100) for _ in range(10_000)
+        ]
+        self.assertGreater(simulate(WindowTinyLFUCache(128), trace), 0.95)
+
+    def test_capacity_invariant_and_small_capacities(self):
+        from algo_playground.cache import WindowTinyLFUCache
+
+        rng = random.Random(17)
+        for cap in (1, 2, 3, 5, 128):
+            cache = WindowTinyLFUCache(cap)
+            for _ in range(2000):
+                cache.access(rng.randrange(50))
+                self.assertLessEqual(len(cache), cap)

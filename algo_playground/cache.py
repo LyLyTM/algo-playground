@@ -15,6 +15,8 @@ Chính sách:
   kim quét từ đuôi xóa bit và đẩy phần tử chưa từng được hit lại.
   Đơn giản hơn LRU mà chống scan tốt hơn.
 - ``BeladyCache``— oracle ngoại tuyến: đẩy key có lần dùng kế tiếp xa nhất.
+- ``WindowTinyLFUCache`` — W-TinyLFU: window LRU + admission policy đấu
+  tần suất bằng Count-Min Sketch; thuốc cho loop/scan.
 - ``TieredCache``— hai tầng loại trừ nhau (L1 nhỏ/nhanh, L2 lớn/chậm):
   hit ở L2 thì thăng lên L1, phần tử bị đẩy khỏi L1 giáng xuống L2.
   Mô phỏng nạp weight SSD -> RAM -> VRAM theo chi phí từng tầng.
@@ -33,6 +35,8 @@ __all__ = [
     "SieveCache",
     "BeladyCache",
     "TieredCache",
+    "CountMinSketch",
+    "WindowTinyLFUCache",
     "simulate",
 ]
 
@@ -373,3 +377,148 @@ def simulate(cache, trace: Iterable[Key]) -> float:
     for key in trace:
         cache.access(key)
     return cache.hit_rate
+
+
+class CountMinSketch:
+    """Count-Min Sketch với bộ đếm 4-bit bão hòa + aging kiểu TinyLFU.
+
+    Ước lượng tần suất của mọi key từng thấy (kể cả key chưa/không còn
+    trong cache) trong bộ nhớ cố định: ``width`` bộ đếm, mỗi key băm tới
+    ``depth`` vị trí, ước lượng = min các bộ đếm (không bao giờ thấp hơn
+    tần suất thật nếu chưa aging, có thể cao hơn do va chạm băm).
+
+    Hai chi tiết của TinyLFU (Einziger et al., 2017) làm nên khác biệt:
+    - Bộ đếm bão hòa ở 15 (4 bit): key siêu hot không cần đếm chính xác.
+    - Sau mỗi ``sample_size`` lần tăng, mọi bộ đếm bị chia đôi (aging):
+      tần suất quá khứ phai dần nên hotset dịch chuyển không bị key hot
+      cũ chặn cửa mãi như LFU thuần.
+    """
+
+    def __init__(self, width: int = 1024, depth: int = 4, sample_size: int = 10_000) -> None:
+        if width < 8 or depth < 1 or sample_size < 1:
+            raise ValueError("width >= 8, depth >= 1, sample_size >= 1")
+        self.width = width
+        self.depth = depth
+        self.sample_size = sample_size
+        self._counters = [0] * width
+        self._added = 0
+        self.resets = 0
+
+    def _indices(self, key: Key):
+        # Băm ổn định giữa các lần chạy (không dùng hash() của Python,
+        # vốn ngẫu nhiên hóa theo tiến trình với str/bytes).
+        import hashlib
+
+        digest = hashlib.blake2b(repr(key).encode(), digest_size=16).digest()
+        h1 = int.from_bytes(digest[:8], "little")
+        h2 = int.from_bytes(digest[8:], "little") | 1  # lẻ để bước nhảy tốt
+        for i in range(self.depth):
+            yield (h1 + i * h2) % self.width
+
+    def increment(self, key: Key) -> None:
+        for idx in self._indices(key):
+            if self._counters[idx] < 15:
+                self._counters[idx] += 1
+        self._added += 1
+        if self._added >= self.sample_size:
+            self._counters = [c // 2 for c in self._counters]
+            self._added //= 2
+            self.resets += 1
+
+    def estimate(self, key: Key) -> int:
+        return min(self._counters[idx] for idx in self._indices(key))
+
+
+class WindowTinyLFUCache(_Base):
+    """W-TinyLFU (Einziger et al. 2017; nền của Caffeine cache).
+
+    Ba đoạn LRU: *window* nhỏ (~1%) hấp thụ burst/recency, *probation*
+    (~20% phần chính) là phòng chờ, *protected* (~80%) giữ key đã chứng
+    minh được dùng lại. Điểm quyết định nằm ở **admission policy**: khi
+    key bị đẩy khỏi window muốn vào main, nó phải "đấu" tần suất ước
+    lượng (Count-Min Sketch) với nạn nhân ở đuôi probation — thua thì
+    bị loại thẳng, không được phá cache.
+
+    Đây là thuốc cho điểm mù loop ở v0.2.0: mọi key trong vòng lặp có
+    tần suất ngang nhau nên ứng viên mới không thắng được key đang giữ
+    chỗ, cache giữ nguyên ~capacity key và hit ~capacity/working-set
+    thay vì 0% như LRU/FIFO/SIEVE. Scan dùng-một-lần cũng thua đấu
+    tần suất nên không quét sạch hotset. Aging của sketch giúp hotset
+    dịch chuyển vẫn vào được sau một thời gian.
+    """
+
+    def __init__(self, capacity: int, window_ratio: float = 0.01) -> None:
+        super().__init__(capacity)
+        if not 0.0 < window_ratio < 1.0:
+            raise ValueError("window_ratio phải trong (0, 1)")
+        self.window_capacity = max(1, round(capacity * window_ratio))
+        if self.window_capacity >= capacity:
+            self.window_capacity = capacity
+        main = capacity - self.window_capacity
+        self.probation_capacity = max(1, round(main * 0.2)) if main else 0
+        self.protected_capacity = main - self.probation_capacity
+        self._window: "OrderedDict[Key, None]" = OrderedDict()
+        self._probation: "OrderedDict[Key, None]" = OrderedDict()
+        self._protected: "OrderedDict[Key, None]" = OrderedDict()
+        self.sketch = CountMinSketch(
+            width=max(64, capacity * 8), depth=4, sample_size=max(100, capacity * 10)
+        )
+        self.admissions = 0
+        self.rejections = 0
+
+    def __len__(self) -> int:
+        return len(self._window) + len(self._probation) + len(self._protected)
+
+    def __contains__(self, key: Key) -> bool:
+        return key in self._window or key in self._probation or key in self._protected
+
+    def access(self, key: Key) -> bool:
+        self.sketch.increment(key)
+        if key in self._window:
+            self._window.move_to_end(key)
+            self.hits += 1
+            return True
+        if key in self._protected:
+            self._protected.move_to_end(key)
+            self.hits += 1
+            return True
+        if key in self._probation:
+            self.hits += 1
+            del self._probation[key]
+            if self.protected_capacity == 0:
+                self._probation[key] = None
+                return True
+            self._protected[key] = None
+            if len(self._protected) > self.protected_capacity:
+                demoted, _ = self._protected.popitem(last=False)
+                self._probation[demoted] = None  # giáng xuống đầu nóng probation
+            return True
+        self.misses += 1
+        self._window[key] = None
+        if len(self._window) > self.window_capacity:
+            candidate, _ = self._window.popitem(last=False)
+            self._admit(candidate)
+        return False
+
+    def _admit(self, candidate: Key) -> None:
+        main_size = len(self._probation) + len(self._protected)
+        main_capacity = self.probation_capacity + self.protected_capacity
+        if main_capacity == 0:
+            self.rejections += 1
+            return
+        if main_size < main_capacity:
+            self._probation[candidate] = None
+            self.admissions += 1
+            return
+        if not self._probation:  # main toàn protected: lấy đuôi protected làm nạn nhân
+            victim = next(iter(self._protected))
+            victim_seg = self._protected
+        else:
+            victim = next(iter(self._probation))
+            victim_seg = self._probation
+        if self.sketch.estimate(candidate) > self.sketch.estimate(victim):
+            del victim_seg[victim]
+            self._probation[candidate] = None
+            self.admissions += 1
+        else:
+            self.rejections += 1

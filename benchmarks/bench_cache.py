@@ -20,6 +20,7 @@ from algo_playground.cache import (  # noqa: E402
     LRUCache,
     SieveCache,
     TieredCache,
+    WindowTinyLFUCache,
     simulate,
 )
 
@@ -65,17 +66,17 @@ def main():
         "Loop working-set 160 > cap 128": loop_trace(),
         "Hotset dịch chuyển giữa chừng": shifting_trace(rng),
     }
-    policies = [FIFOCache, LRUCache, LFUCache, ClockCache, SieveCache]
-    header = f"{'Kịch bản':34s}" + "".join(f"{c.__name__.replace('Cache',''):>9s}" for c in policies) + f"{'Belady':>9s}"
+    policies = [FIFOCache, LRUCache, LFUCache, ClockCache, SieveCache, WindowTinyLFUCache]
+    header = f"{'Kịch bản':34s}" + "".join(f"{c.__name__.replace('WindowTinyLFUCache','W-TinyLFU').replace('Cache',''):>10s}" for c in policies) + f"{'Belady':>10s}"
     print(header)
     print("-" * len(header))
     for name, trace in scenarios.items():
         row = f"{name:34s}"
         for cls in policies:
             cache = cls(CAP)
-            row += f"{simulate(cache, trace) * 100:8.2f}%"
+            row += f"{simulate(cache, trace) * 100:9.2f}%"
         oracle = BeladyCache(CAP, trace)
-        row += f"{simulate(oracle, trace) * 100:8.2f}%"
+        row += f"{simulate(oracle, trace) * 100:9.2f}%"
         print(row)
 
     print()
