@@ -1,3 +1,4 @@
+import bisect
 import random
 import unittest
 
@@ -122,6 +123,67 @@ class TestBTreeMap(unittest.TestCase):
             self.assertEqual(tree[k], k)
         visits_per_lookup = tree.node_visits / len(range(0, 200_000, 997))
         self.assertLessEqual(visits_per_lookup, 3)
+
+
+class TestBTreeFenwickIndex(unittest.TestCase):
+    """v0.19.0: Fenwick trong node cho rank/select O(log t) mỗi tầng."""
+
+    def test_validate_after_every_op_large_t(self):
+        # validate() kiểm mọi tổng tiền tố Fenwick khớp trọng số khe con;
+        # gọi sau TỪNG thao tác để bắt lỗi cập nhật điểm/dựng lại bị sót
+        # ở tách/gộp/mượn, nhất là t lớn nơi node có hàng trăm khe.
+        for t in (2, 16, 64, 256):
+            rng = random.Random(t)
+            tree, oracle = BTreeMap(t), {}
+            for _ in range(1500):
+                k = rng.randrange(3000)
+                if rng.random() < 0.55:
+                    tree[k] = k
+                    oracle[k] = k
+                else:
+                    self.assertEqual(tree.discard(k), k in oracle)
+                    oracle.pop(k, None)
+                tree.validate()
+            ks = sorted(oracle)
+            self.assertEqual(list(tree.keys()), ks)
+            for i, k in enumerate(ks):
+                self.assertEqual(tree.select(i), k)
+                self.assertEqual(tree.rank(k), i)
+
+    def test_rank_select_exhaustive_bulk_large_t(self):
+        # Mọi vị trí select + rank của khóa vắng mặt, t đủ lớn để gốc có
+        # hàng trăm khe và Fenwick find phải nhảy đúng qua khóa phân cách.
+        n = 60_000
+        for t in (64, 256):
+            tree = BTreeMap.bulk_load([(2 * i, i) for i in range(n)], t)
+            tree.validate()
+            for i in range(n):
+                self.assertEqual(tree.select(i), 2 * i)
+                self.assertEqual(tree.rank(2 * i), i)
+                self.assertEqual(tree.rank(2 * i + 1), i + 1)
+            self.assertEqual(tree.rank(-1), 0)
+            self.assertEqual(tree.rank(2 * n), n)
+
+    def test_rank_select_under_churn_vs_oracle(self):
+        rng = random.Random(20261217)
+        tree = BTreeMap.bulk_load([(i, i) for i in range(20_000)], 64)
+        oracle = set(range(20_000))
+        for step in range(3000):
+            k = rng.randrange(25_000)
+            if rng.random() < 0.5:
+                tree[k] = k
+                oracle.add(k)
+            else:
+                self.assertEqual(tree.discard(k), k in oracle)
+                oracle.discard(k)
+            if step % 250 == 0:
+                tree.validate()
+                ks = sorted(oracle)
+                for q in (rng.randrange(25_000) for _ in range(100)):
+                    self.assertEqual(tree.rank(q), bisect.bisect_left(ks, q))
+                for idx in (rng.randrange(len(ks)) for _ in range(100)):
+                    self.assertEqual(tree.select(idx), ks[idx])
+        tree.validate()
 
 
 if __name__ == "__main__":

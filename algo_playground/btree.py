@@ -12,6 +12,16 @@ trong cây con của nó, nên ``rank``/``select`` cũng chỉ chạm O(chiều 
 — thứ B-tree "thật" trong database thường không có (chúng không cần), ở đây
 thêm vào để so sánh công bằng với skip list/treap.
 
+Từ v0.19.0 mỗi node trong còn giữ một cây Fenwick nhỏ trên các "khe" con
+(trọng số khe j = ``children[j].count`` + 1 cho khóa phân cách sau nó, khe
+cuối không +1). Bản v0.16.0 quét tuyến tính count của các con ở mỗi tầng khi
+rank/select — O(t) vòng lặp Python mỗi tầng, và đó là lý do rank thua treap
+dù chạm ít node hơn ~15 lần. Fenwick trong node biến tổng tiền tố và tìm khe
+theo thứ hạng thành O(log t) bước, đổi lại mỗi chèn/xóa phải cập nhật điểm
+O(log t) ở mỗi tầng trên đường đi (thay vì chỉ tăng ``count`` O(1)), và mọi
+thay đổi cấu trúc (tách/gộp/mượn) phải dựng lại Fenwick của node bị đụng
+O(t). Đánh đổi ghi lấy đọc, đo thật trong ``bench_btree_rank.py``.
+
 Chèn: tách node đầy trên đường đi xuống (proactive split), một lượt duy nhất.
 Xóa: đảm bảo node con có >= t khóa trước khi đi xuống (mượn từ anh em hoặc
 gộp), cũng một lượt. ``bulk_load`` dựng cây từ danh sách đã sắp xếp trong
@@ -33,21 +43,84 @@ _MISSING = object()
 
 
 class _Node:
-    __slots__ = ("keys", "values", "children", "count")
+    __slots__ = ("keys", "values", "children", "count", "fenwick")
 
     def __init__(self) -> None:
         self.keys: list[Any] = []
         self.values: list[Any] = []
         self.children: list[_Node] = []  # rỗng = lá
         self.count: int = 0  # tổng số khóa trong cây con gốc tại node này
+        # Fenwick 1-based trên khe con (rỗng ở lá): trọng số khe j là
+        # children[j].count + (1 nếu j < len(keys) else 0), tức số khóa của
+        # cây con j cộng khóa phân cách ngay sau nó. Tổng tiền tố tới khe i
+        # (không gồm i) = số khóa đứng trước cây con i trong node này.
+        self.fenwick: list[int] = []
 
     @property
     def leaf(self) -> bool:
         return not self.children
 
 
+def _slot_weight(node: _Node, j: int) -> int:
+    return node.children[j].count + (1 if j < len(node.keys) else 0)
+
+
+def _rebuild_index(node: _Node) -> None:
+    """Dựng lại Fenwick của node từ count hiện tại của các con, O(số con)."""
+    m = len(node.children)
+    if not m:
+        node.fenwick = []
+        return
+    fw = [0] * (m + 1)
+    for j in range(m):
+        fw[j + 1] = _slot_weight(node, j)
+    for j in range(1, m + 1):
+        parent = j + (j & -j)
+        if parent <= m:
+            fw[parent] += fw[j]
+    node.fenwick = fw
+
+
+def _index_add(node: _Node, j: int, delta: int) -> None:
+    """Cộng delta vào trọng số khe con j (count của con đó vừa đổi)."""
+    fw, m = node.fenwick, len(node.children)
+    i = j + 1
+    while i <= m:
+        fw[i] += delta
+        i += i & -i
+
+
+def _index_prefix(node: _Node, i: int) -> int:
+    """Số khóa đứng trước cây con i (tổng trọng số các khe < i)."""
+    fw, total = node.fenwick, 0
+    while i > 0:
+        total += fw[i]
+        i -= i & -i
+    return total
+
+
+def _index_find(node: _Node, index: int) -> tuple[int, int]:
+    """Khe con chứa vị trí ``index`` trong node; trả (khe, offset trong khe).
+
+    offset < children[khe].count nghĩa là vị trí nằm trong cây con đó;
+    offset == children[khe].count nghĩa là chính khóa phân cách khe.
+    Giả thiết 0 <= index < node.count và mọi trọng số khe > 0.
+    """
+    fw, m = node.fenwick, len(node.children)
+    pos = 0  # số khe đã bỏ qua trọn vẹn (chỉ số Fenwick)
+    step = 1 << (m.bit_length() - 1)
+    while step:
+        nxt = pos + step
+        if nxt <= m and fw[nxt] <= index:
+            index -= fw[nxt]
+            pos = nxt
+        step >>= 1
+    return pos, index
+
+
 def _recount(node: _Node) -> None:
     node.count = len(node.keys) + sum(c.count for c in node.children)
+    _rebuild_index(node)
 
 
 class BTreeMap:
@@ -149,7 +222,7 @@ class BTreeMap:
             i = bisect.bisect_left(node.keys, key)
             if node.leaf:
                 return total + i
-            total += i + sum(node.children[j].count for j in range(i))
+            total += _index_prefix(node, i)
             if i < len(node.keys) and node.keys[i] == key:
                 return total + node.children[i].count
             node = node.children[i]
@@ -163,17 +236,14 @@ class BTreeMap:
             self.node_visits += 1
             if node.leaf:
                 return node.keys[index]
-            for i, child in enumerate(node.children):
-                if index < child.count:
-                    node = child
-                    break
-                index -= child.count
-                if i < len(node.keys):
-                    if index == 0:
-                        return node.keys[i]
-                    index -= 1
-            else:  # pragma: no cover - count sai mới tới đây
-                raise AssertionError("count không nhất quán")
+            i, offset = _index_find(node, index)
+            child = node.children[i]
+            if offset < child.count:
+                node, index = child, offset
+            elif offset == child.count and i < len(node.keys):
+                return node.keys[i]
+            else:  # pragma: no cover - count/Fenwick sai mới tới đây
+                raise AssertionError("count/Fenwick không nhất quán")
 
     # -- duyệt --------------------------------------------------------------
     def items(self) -> Iterator[tuple[Any, Any]]:
@@ -242,7 +312,9 @@ class BTreeMap:
         parent.keys.insert(i, median_key)
         parent.values.insert(i, median_val)
         parent.children.insert(i + 1, right)
-        # parent.count không đổi: tổng khóa trong cây con của parent giữ nguyên
+        # parent.count không đổi: tổng khóa trong cây con của parent giữ nguyên,
+        # nhưng số khe con tăng nên Fenwick của parent phải dựng lại
+        _rebuild_index(parent)
 
     def _insert_nonfull(self, node: _Node, key: Any, value: Any) -> None:
         node.count += 1
@@ -256,6 +328,7 @@ class BTreeMap:
             if key > node.keys[i]:
                 i += 1
         self._insert_nonfull(node.children[i], key, value)
+        _index_add(node, i, 1)  # cây con i vừa thêm một khóa
 
     # -- xóa ----------------------------------------------------------------
     def __delitem__(self, key: Any) -> None:
@@ -286,13 +359,16 @@ class BTreeMap:
                 pred_k, pred_v = self._extreme(left, last=True)
                 node.keys[i], node.values[i] = pred_k, pred_v
                 self._delete(left, pred_k)
+                _index_add(node, i, -1)
             elif len(right.keys) >= self.t:
                 succ_k, succ_v = self._extreme(right, last=False)
                 node.keys[i], node.values[i] = succ_k, succ_v
                 self._delete(right, succ_k)
+                _index_add(node, i + 1, -1)
             else:
                 merged = self._merge_children(node, i)
                 self._delete(merged, key)
+                _index_add(node, i, -1)
             return
         # key nằm trong children[i]: đảm bảo con đó có >= t khóa trước khi xuống
         child = node.children[i]
@@ -306,6 +382,7 @@ class BTreeMap:
                 raise AssertionError("key nổi lên sau _fill")
             child = node.children[i]
         self._delete(child, key)
+        _index_add(node, i, -1)  # cây con i vừa mất một khóa
 
     @staticmethod
     def _extreme(node: _Node, last: bool) -> tuple[Any, Any]:
@@ -325,6 +402,7 @@ class BTreeMap:
         del node.keys[i]
         del node.values[i]
         del node.children[i + 1]
+        _rebuild_index(node)  # mất một khe con; count của node do caller giữ
         return left
 
     def _fill(self, node: _Node, i: int) -> _Node:
@@ -346,6 +424,11 @@ class BTreeMap:
                 moved = moved_node.count
             child.count += 1 + moved
             left_sib.count -= 1 + moved
+            _rebuild_index(child)
+            _rebuild_index(left_sib)
+            # node không đổi cấu trúc: chỉ trọng số hai khe anh em đổi
+            _index_add(node, i, 1 + moved)
+            _index_add(node, i - 1, -(1 + moved))
             return child
         if right_sib is not None and len(right_sib.keys) >= t:
             child.keys.append(node.keys[i])
@@ -358,6 +441,11 @@ class BTreeMap:
                 moved = moved_node.count
             child.count += 1 + moved
             right_sib.count -= 1 + moved
+            _rebuild_index(child)
+            _rebuild_index(right_sib)
+            # node không đổi cấu trúc: chỉ trọng số hai khe anh em đổi
+            _index_add(node, i, 1 + moved)
+            _index_add(node, i + 1, -(1 + moved))
             return child
         # cả hai anh em đều tối thiểu: gộp với một anh em qua khóa phân cách
         if left_sib is not None:
@@ -423,6 +511,7 @@ class BTreeMap:
                 node.keys.append(pairs[pos][0])
                 node.values.append(pairs[pos][1])
                 pos += 1
+        _rebuild_index(node)
         return node
 
     # -- kiểm chứng bất biến (cho test) --------------------------------------
@@ -446,8 +535,18 @@ class BTreeMap:
             if node.leaf:
                 leaf_depths.append(depth)
                 assert node.count == len(node.keys), "count lá sai"
+                assert node.fenwick == [], "lá không được có Fenwick"
                 return node.count
             assert len(node.children) == len(node.keys) + 1, "số con != số khóa + 1"
+            assert len(node.fenwick) == len(node.children) + 1, "Fenwick sai độ dài"
+            running = 0
+            for j in range(len(node.children)):
+                assert _index_prefix(node, j) == running, (
+                    f"Fenwick prefix sai ở khe {j}: "
+                    f"{_index_prefix(node, j)} != {running}"
+                )
+                running += _slot_weight(node, j)
+            assert running == node.count, "tổng trọng số khe != count"
             total = len(node.keys)
             bounds = [_MISSING, *node.keys, _MISSING]
             for j, child in enumerate(node.children):
