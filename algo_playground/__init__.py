@@ -15,6 +15,7 @@ from .cache import (
     WindowTinyLFUCache,
     simulate,
 )
+from .dynamic_connectivity import RollbackDSU, solve_offline
 from .ordered import SkipListMap, TreapMap
 from .range_query import FenwickTree, SegmentTree, SparseTable, SqrtDecomposition
 from .mst import MSTResult, MSTStats, UnionFind, boruvka, kruskal, prim
@@ -39,7 +40,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.12.0"
+__version__ = "0.13.0"
 
 __all__ = [
     "ARCCache",
@@ -72,7 +73,9 @@ __all__ = [
     "LRUCache",
     "SieveCache",
     "FenwickTree",
+    "RollbackDSU",
     "SegmentTree",
+    "solve_offline",
     "SkipListMap",
     "SparseTable",
     "SqrtDecomposition",
