@@ -16,6 +16,7 @@ from .cache import (
     simulate,
 )
 from .dynamic_connectivity import RollbackDSU, solve_offline
+from .link_cut_tree import LinkCutTree, PathAggregate
 from .ordered import SkipListMap, TreapMap
 from .persistent import KthInSubarray, PersistentSegmentTree
 from .range_query import FenwickTree, SegmentTree, SparseTable, SqrtDecomposition
@@ -41,7 +42,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.14.0"
+__version__ = "0.15.0"
 
 __all__ = [
     "ARCCache",
@@ -54,6 +55,8 @@ __all__ = [
     "CountSketch",
     "FIFOCache",
     "HyperLogLog",
+    "LinkCutTree",
+    "PathAggregate",
     "KthInSubarray",
     "PersistentSegmentTree",
     "MSTResult",
