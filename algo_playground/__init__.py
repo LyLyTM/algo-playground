@@ -16,6 +16,7 @@ from .cache import (
     simulate,
 )
 from .btree import BTreeMap
+from .euler_tour_tree import ComponentAggregate, EulerTourTree
 from .dynamic_connectivity import RollbackDSU, solve_offline
 from .link_cut_tree import LinkCutTree, PathAggregate
 from .ordered import SkipListMap, TreapMap
@@ -43,7 +44,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.16.0"
+__version__ = "0.17.0"
 
 __all__ = [
     "ARCCache",
@@ -54,6 +55,7 @@ __all__ = [
     "BloomFilter",
     "ClockCache",
     "CountMinSketch",
+    "ComponentAggregate",
     "CountSketch",
     "FIFOCache",
     "HyperLogLog",
@@ -80,6 +82,7 @@ __all__ = [
     "LIRSCache",
     "LRUCache",
     "SieveCache",
+    "EulerTourTree",
     "FenwickTree",
     "RollbackDSU",
     "SegmentTree",
