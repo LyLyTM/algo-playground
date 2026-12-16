@@ -450,3 +450,136 @@ class TestLIRS(unittest.TestCase):
         self.assertGreater(lirs.demotions, 0)
         self.assertLessEqual(rate, simulate(BeladyCache(128, trace), trace))
         self.assertGreater(rate, simulate(LRUCache(128), trace))
+
+
+class TestLIRSBoundedStack(unittest.TestCase):
+    """v0.18.0: chặn độ sâu stack S để metadata là O(capacity)."""
+
+    def test_invariants_capped_random_traces(self):
+        from algo_playground.cache import LIRSCache
+
+        rng = random.Random(20261217)
+        for cap in (1, 2, 3, 4, 8, 16, 128):
+            for limit in (1, 2, cap, cap * 2, cap * 4):
+                cache = LIRSCache(cap, stack_limit=limit)
+                for _ in range(2_000):
+                    cache.access(rng.randrange(cap * 4))
+                    self.assertLessEqual(cache.stack_size, limit)
+                    self.assertLessEqual(
+                        cache.metadata_size, limit + cache.lir_capacity
+                    )
+                    self.assertLessEqual(cache.lir_size, cache.lir_capacity)
+                    self.assertLessEqual(cache.hir_size, cache.hir_capacity)
+                    self.assertLessEqual(len(cache), cap)
+                    # Ba nơi chứa key phải rời nhau và khớp __contains__.
+                    self.assertTrue(
+                        set(cache._orphan_lir).isdisjoint(cache._s)
+                    )
+                    self.assertTrue(
+                        set(cache._orphan_lir).isdisjoint(cache._q)
+                    )
+                    for key in cache._orphan_lir:
+                        self.assertIn(key, cache)
+                    for key, state in cache._s.items():
+                        if state == "LIR":
+                            self.assertNotIn(key, cache._q)
+                            self.assertIn(key, cache)
+                        elif state == "GHOST":
+                            self.assertNotIn(key, cache)
+                        else:
+                            self.assertIn(key, cache._q)
+                    lir_in_stack = sum(
+                        1 for st in cache._s.values() if st == "LIR"
+                    )
+                    self.assertEqual(
+                        lir_in_stack + cache.orphan_lir_size,
+                        cache.lir_size,
+                    )
+
+    def test_invalid_stack_limit(self):
+        from algo_playground.cache import LIRSCache
+
+        for bad in (0, -1, -128):
+            with self.assertRaises(ValueError):
+                LIRSCache(8, stack_limit=bad)
+
+    def test_capacity_one_capped_is_lru(self):
+        from algo_playground.cache import LIRSCache
+
+        cache = LIRSCache(1, stack_limit=1)
+        self.assertEqual(
+            [cache.access(k) for k in (1, 1, 2, 1, 1)],
+            [False, True, False, False, True],
+        )
+
+    def test_scan_metadata_bounded_same_hits(self):
+        # Hotset 64 + scan dùng-một-lần: bản không chặn phình stack
+        # theo số key scan (ghost không bao giờ bị prune vì LIR hotset
+        # chặn đáy), bản chặn 4x giữ nguyên hit-rate mà metadata bị
+        # chặn cứng. Đây là ca bệnh chính của v0.10.0.
+        from algo_playground.cache import LIRSCache
+
+        rng = random.Random(3)
+        trace = []
+        scan_key = 10_000
+        for _ in range(50_000):
+            if rng.random() < 0.2:
+                trace.append(scan_key)
+                scan_key += 1
+            else:
+                trace.append(rng.randrange(64))
+        unbounded = LIRSCache(128)
+        rate_unbounded = simulate(unbounded, trace)
+        capped = LIRSCache(128, stack_limit=512)
+        rate_capped = simulate(capped, trace)
+        self.assertGreater(unbounded.metadata_size, 5_000)
+        self.assertLessEqual(capped.metadata_size, 512 + 126)
+        self.assertAlmostEqual(rate_capped, rate_unbounded, places=3)
+        self.assertGreater(capped.capped_forgotten, 0)
+
+    def test_never_capped_means_identical(self):
+        # Giới hạn đủ lớn không bao giờ chạm tới -> hành vi giống hệt
+        # bản không chặn, từng hit/miss một.
+        from algo_playground.cache import LIRSCache
+
+        rng = random.Random(11)
+        trace = [rng.randrange(300) for _ in range(20_000)]
+        plain = LIRSCache(64)
+        capped = LIRSCache(64, stack_limit=100_000)
+        self.assertEqual(
+            [plain.access(k) for k in trace],
+            [capped.access(k) for k in trace],
+        )
+        self.assertEqual(capped.capped_orphans, 0)
+        self.assertEqual(capped.capped_forgotten, 0)
+
+    def test_too_tight_limit_costs_hit_rate(self):
+        # Chặn 1x capacity phá cơ chế IRR: lịch sử bị quên trước khi
+        # key quay lại nên thăng/giáng dựa trên bằng chứng quá ngắn.
+        # Burst -> loop là ca sụp nặng nhất trong benchmark.
+        from algo_playground.cache import LIRSCache
+
+        rng = random.Random(9)
+        burst = []
+        hot = list(range(200, 264))
+        for i in range(25_000):
+            burst.append(rng.choice(hot) if rng.random() < 0.9
+                         else 1_000 + i)
+        trace = burst + list(range(160)) * 156
+        tight = simulate(LIRSCache(128, stack_limit=128), trace)
+        roomy = simulate(LIRSCache(128, stack_limit=512), trace)
+        self.assertLess(tight, roomy - 0.05)
+
+    def test_orphan_lir_still_hits_and_rejoins(self):
+        # LIR bị cắt khỏi stack vẫn resident: truy cập lại là hit và
+        # nó vào lại stack (có thể đẩy LIR khác thành mồ côi).
+        from algo_playground.cache import LIRSCache
+
+        cache = LIRSCache(8, stack_limit=4)
+        for key in range(8):
+            cache.access(key)
+        self.assertGreater(cache.orphan_lir_size, 0)
+        orphan = next(iter(cache._orphan_lir))
+        self.assertIn(orphan, cache)
+        self.assertTrue(cache.access(orphan))
+        self.assertNotIn(orphan, cache._orphan_lir)

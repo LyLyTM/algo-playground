@@ -861,10 +861,25 @@ class LIRSCache(_Base):
     ``Q``, ghost không nằm trong ``Q``.
     """
 
-    def __init__(self, capacity: int, lir_ratio: float = 0.99) -> None:
+    def __init__(
+        self,
+        capacity: int,
+        lir_ratio: float = 0.99,
+        stack_limit: int | None = None,
+    ) -> None:
         super().__init__(capacity)
         if not 0.0 < lir_ratio < 1.0:
             raise ValueError("lir_ratio phải nằm trong (0, 1)")
+        if stack_limit is not None and stack_limit < 1:
+            raise ValueError("stack_limit phải >= 1 hoặc None (không chặn)")
+        # v0.18.0: chặn độ sâu stack S. Bản gốc để S phình không giới
+        # hạn (đo được 20.266 mục ở capacity 128 trên trace scan —
+        # metadata không còn O(capacity)). Khi |S| vượt stack_limit,
+        # cắt từ đáy: HIR/ghost bị quên hẳn, còn LIR ở đáy chuyển
+        # thành "LIR mồ côi" — vẫn resident, vẫn hit, nhưng tạm rời
+        # stack lịch sử cho tới lần truy cập kế (lúc đó nó vào lại
+        # đỉnh S). Tổng metadata <= stack_limit + lir_capacity.
+        self.stack_limit = stack_limit
         if capacity == 1:
             self.lir_capacity = 1
             self.hir_capacity = 0
@@ -878,16 +893,26 @@ class LIRSCache(_Base):
         # Hàng Q: key HIR resident, LRU -> MRU; eviction thật chỉ ở đây.
         self._q: "OrderedDict[Key, None]" = OrderedDict()
         self._lir_count = 0
+        # LIR resident nhưng đã bị cắt khỏi S bởi stack_limit (chỉ có
+        # khi stack_limit không phải None); thứ tự mồ côi cũ -> mới.
+        self._orphan_lir: "OrderedDict[Key, None]" = OrderedDict()
         self.promotions = 0   # HIR/ghost -> LIR
         self.demotions = 0    # LIR đáy stack -> HIR
         self.ghost_hits = 0   # miss nhưng key còn là ghost trong S
         self.pruned = 0       # HIR/ghost bị quên ở đáy S
+        self.capped_orphans = 0    # LIR bị cắt khỏi S thành mồ côi
+        self.capped_forgotten = 0  # HIR/ghost bị quên do chặn stack
+        self.peak_stack_size = 0   # |S| lớn nhất sau mỗi access
 
     def __len__(self) -> int:
         return self._lir_count + len(self._q)
 
     def __contains__(self, key: Key) -> bool:
-        return self._s.get(key) == "LIR" or key in self._q
+        return (
+            self._s.get(key) == "LIR"
+            or key in self._orphan_lir
+            or key in self._q
+        )
 
     @property
     def lir_size(self) -> int:
@@ -904,6 +929,32 @@ class LIRSCache(_Base):
     @property
     def ghost_size(self) -> int:
         return sum(1 for st in self._s.values() if st == "GHOST")
+
+    @property
+    def orphan_lir_size(self) -> int:
+        return len(self._orphan_lir)
+
+    @property
+    def metadata_size(self) -> int:
+        """Số mục metadata lịch sử: stack S + LIR mồ côi.
+
+        Không chặn: phình theo trace (20.266 ở capacity 128, trace
+        scan). Có chặn: <= stack_limit + lir_capacity, tức O(capacity)
+        khi stack_limit là bội số cố định của capacity.
+        """
+        return len(self._s) + len(self._orphan_lir)
+
+    def _enforce_stack_limit(self) -> None:
+        if self.stack_limit is None:
+            return
+        while len(self._s) > self.stack_limit:
+            bottom_key, bottom_state = next(iter(self._s.items()))
+            del self._s[bottom_key]
+            if bottom_state == "LIR":
+                self._orphan_lir[bottom_key] = None
+                self.capped_orphans += 1
+            else:
+                self.capped_forgotten += 1
 
     def _prune(self) -> None:
         """Cắt đáy S cho tới khi đáy là LIR (HIR resident vẫn ở trong Q)."""
@@ -927,20 +978,45 @@ class LIRSCache(_Base):
         giữ nguyên số lượng LIR; sau đó prune lại đáy.
         """
         self._q.pop(key, None)
+        self._orphan_lir.pop(key, None)
         self._s[key] = "LIR"
         self._s.move_to_end(key)
         self._lir_count += 1
         self.promotions += 1
         if self._lir_count > self.lir_capacity:
-            bottom_key, bottom_state = next(iter(self._s.items()))
-            assert bottom_state == "LIR"  # bất biến prune
-            del self._s[bottom_key]
-            self._q[bottom_key] = None
+            # Giáng LIR "lạnh" nhất: LIR ở đáy S nhất; nếu S không còn
+            # LIR nào (mọi LIR đều mồ côi do chặn stack) thì giáng
+            # LIR mồ côi lâu nhất.
+            victim = None
+            for cand, cand_state in self._s.items():
+                if cand_state == "LIR":
+                    victim = cand
+                    break
+            if victim is not None:
+                del self._s[victim]
+            else:
+                victim, _ = self._orphan_lir.popitem(last=False)
+            self._q[victim] = None
             self._lir_count -= 1
             self.demotions += 1
         self._prune()
 
     def access(self, key: Key) -> bool:
+        hit = self._access(key)
+        self._enforce_stack_limit()
+        if len(self._s) > self.peak_stack_size:
+            self.peak_stack_size = len(self._s)
+        return hit
+
+    def _access(self, key: Key) -> bool:
+        if key in self._orphan_lir:
+            # LIR mồ côi được dùng lại: hit, và vào lại đỉnh S để
+            # tiếp tục đo IRR (một LIR khác ở đáy có thể thành mồ côi
+            # khi _enforce_stack_limit chạy ngay sau).
+            self.hits += 1
+            del self._orphan_lir[key]
+            self._s[key] = "LIR"
+            return True
         state = self._s.get(key)
         if state == "LIR":
             self.hits += 1
@@ -977,8 +1053,11 @@ class LIRSCache(_Base):
             self._lir_count += 1
             return False
         if self.hir_capacity == 0:  # capacity == 1: thoái hóa thành LRU
-            bottom_key, _ = next(iter(self._s.items()))
-            del self._s[bottom_key]
+            if self._s:
+                bottom_key, _ = next(iter(self._s.items()))
+                del self._s[bottom_key]
+            else:
+                self._orphan_lir.popitem(last=False)
             self._lir_count -= 1
             self._s[key] = "LIR"
             self._lir_count += 1
