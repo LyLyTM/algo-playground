@@ -16,6 +16,7 @@ from .cache import (
     simulate,
 )
 from .ordered import SkipListMap, TreapMap
+from .range_query import FenwickTree, SegmentTree, SparseTable, SqrtDecomposition
 from .mst import MSTResult, MSTStats, UnionFind, boruvka, kruskal, prim
 from .graph import (
     NegativeCycleError,
@@ -38,7 +39,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 
 __all__ = [
     "ARCCache",
@@ -70,7 +71,11 @@ __all__ = [
     "LIRSCache",
     "LRUCache",
     "SieveCache",
+    "FenwickTree",
+    "SegmentTree",
     "SkipListMap",
+    "SparseTable",
+    "SqrtDecomposition",
     "TreapMap",
     "TieredCache",
     "WindowTinyLFUCache",
