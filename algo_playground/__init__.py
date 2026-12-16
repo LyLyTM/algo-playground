@@ -17,6 +17,7 @@ from .cache import (
 )
 from .dynamic_connectivity import RollbackDSU, solve_offline
 from .ordered import SkipListMap, TreapMap
+from .persistent import KthInSubarray, PersistentSegmentTree
 from .range_query import FenwickTree, SegmentTree, SparseTable, SqrtDecomposition
 from .mst import MSTResult, MSTStats, UnionFind, boruvka, kruskal, prim
 from .graph import (
@@ -40,7 +41,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.13.0"
+__version__ = "0.14.0"
 
 __all__ = [
     "ARCCache",
@@ -53,6 +54,8 @@ __all__ = [
     "CountSketch",
     "FIFOCache",
     "HyperLogLog",
+    "KthInSubarray",
+    "PersistentSegmentTree",
     "MSTResult",
     "MSTStats",
     "UnionFind",
