@@ -12,6 +12,17 @@ from .cache import (
     WindowTinyLFUCache,
     simulate,
 )
+from .graph import (
+    NegativeCycleError,
+    PathResult,
+    ShortestPaths,
+    a_star,
+    bellman_ford,
+    bidirectional_dijkstra,
+    dijkstra,
+    reconstruct_path,
+    zero_one_bfs,
+)
 from .probabilistic import BloomFilter, CountSketch, HyperLogLog
 from .string_search import (
     AhoCorasick,
@@ -21,7 +32,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
     "AhoCorasick",
@@ -32,6 +43,15 @@ __all__ = [
     "CountSketch",
     "FIFOCache",
     "HyperLogLog",
+    "NegativeCycleError",
+    "PathResult",
+    "ShortestPaths",
+    "a_star",
+    "bellman_ford",
+    "bidirectional_dijkstra",
+    "dijkstra",
+    "reconstruct_path",
+    "zero_one_bfs",
     "LFUCache",
     "LRUCache",
     "SieveCache",

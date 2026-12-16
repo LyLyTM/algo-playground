@@ -2,7 +2,7 @@
 
 Thuật toán viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), mỗi thuật toán kèm **test đối chiếu với oracle** và **benchmark tái lập được** — để thấy rõ khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không.
 
-> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables.
+> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted.
 
 ## v0.1.0 — Tìm chuỗi (string matching)
 
@@ -149,16 +149,47 @@ Count Sketch, stream Zipf 200.000 lượt / 5.000 key, depth=5:
 - **Count Sketch giỏi heavy-hitter, tệ key hiếm**: width=4.096 thì top-20 chỉ sai 0,26% nhưng key xuất hiện ≤5 lần có MAE 4,13 — nhiễu va chạm nuốt tín hiệu nhỏ. Muốn đếm key hiếm cần width lớn hơn nhiều hoặc cấu trúc khác.
 - **Không thiên lệch ≠ chính xác hơn**: cùng 5.120 bộ đếm trên stream nhỏ, Count-Min MAE 1,68 nhưng thiên lệch +1,68 (luôn ước lượng cao hơn thật, sai số nhỏ nhất = 0); Count Sketch MAE 2,56 nhưng thiên lệch chỉ +0,06. Chọn theo nhu cầu: chặn trên an toàn (admission policy) → Count-Min; ước lượng trung thực để cộng/trung bình → Count Sketch.
 
+## v0.5.0 — Đường ngắn nhất: Dijkstra, A*, hai chiều, 0-1 BFS, Bellman–Ford
+
+Năm thuật toán cho năm tình huống, cùng định dạng đồ thị `node -> [(neighbor, weight)]`, mỗi hàm đếm **số đỉnh đã mở** để benchmark đo phần việc thật chứ không chỉ thời gian. **Dijkstra** (binary heap, lazy deletion, dừng sớm khi có target) là mốc chuẩn. **A\*** thêm heuristic admissible dẫn đường, phá hòa `f` bằng `g` lớn hơn (đỉnh sâu hơn). **Dijkstra hai chiều** chạy frontier xuôi + frontier ngược trên đồ thị đảo cạnh, dừng theo điều kiện `top_f + top_b >= mu` (dừng ở lần chạm nhau đầu tiên là sai — có test phản ví dụ). **0-1 BFS** dùng deque thay heap khi trọng số chỉ 0/1. **Bellman–Ford** nhận trọng số âm, ném `NegativeCycleError` khi chu trình âm tới được từ nguồn (chu trình âm không tới được thì bỏ qua).
+
+```python
+from algo_playground import dijkstra, a_star, bidirectional_dijkstra, zero_one_bfs, bellman_ford
+
+dist, prev, expanded = dijkstra(graph, source, target=goal)
+path, cost, expanded = a_star(graph, source, goal, heuristic)  # heuristic(node) -> ước lượng còn lại
+path, cost, expanded = bidirectional_dijkstra(graph, source, goal)
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_graph.py`)
+
+Trung vị 3–5 lần chạy, seed cố định. Số tuyệt đối tùy máy — đọc tỉ lệ và số đỉnh mở.
+
+| Kịch bản | Dijkstra dừng sớm | A* Manhattan | Hai chiều |
+|---|---:|---:|---:|
+| Lưới mở 200×200, góc → góc (chi phí 398) | mở 40.000, ~175 ms | **mở 399, ~10 ms** | mở 39.800, ~291 ms |
+| Lưới 200×200, tường chắn khe xa (chi phí 579) | mở 39.810, ~148 ms | **mở 19.291, ~63 ms** | mở 39.710, ~309 ms |
+| Đồ thị thưa ngẫu nhiên n=20.000, ~160k cạnh | mở 8.427, ~151 ms | — | **mở 234**, ~182 ms |
+
+Đọc số liệu cho đúng:
+
+- **Heuristic tốt là phép màu**: lưới mở A* mở 399 đỉnh so với 40.000 của Dijkstra (~100× ít việc, ~18× nhanh hơn) — gần như đi thẳng tới đích. Phá hòa `f` bằng `g` lớn đóng vai trò lớn ở đây; phá hòa FIFO sẽ mở tràn mọi đỉnh cùng `f` tối ưu.
+- **Heuristic bị đánh lừa thì A* vẫn không thua Dijkstra**: tường chắn buộc đi vòng xa, Manhattan vẫn kéo frontier vào ngõ cụt, nhưng số đỉnh mở vẫn chỉ ~một nửa Dijkstra. Heuristic admissible không bao giờ làm A* mở nhiều hơn Dijkstra về lý thuyết — chỉ làm lợi thế teo lại.
+- **Hai chiều thắng số đỉnh mở, thua thời gian ở Python**: trên đồ thị thưa nó mở ít hơn ~36× (234 vs 8.427) nhưng vẫn chậm hơn (~182 vs ~151 ms) vì phải dựng đồ thị đảo cạnh O(E) cho mỗi truy vấn và hằng số hai heap. Trên lưới góc→góc, hai frontier phủ gần như toàn bộ lưới nên không lợi gì mà còn chậm ~1,7×. Bài học: hai chiều chỉ đáng khi truy vấn lặp lại trên cùng đồ thị (dựng đảo cạnh một lần) hoặc đồ thị rất lớn — số đỉnh mở đẹp không tự động thành thời gian đẹp.
+- **0-1 BFS chỉ nhanh hơn Dijkstra ~1,2×** trên lưới 300×300 trọng số 0/1 (~407 vs ~484 ms) dù độ phức tạp O(V+E) so với O((V+E) log V): hằng số Python (deque, vòng lặp) ăn gần hết lợi thế log. Vẫn đáng dùng khi trọng số thật sự 0/1 vì đơn giản và không bao giờ thua.
+- **Bellman–Ford đắt**: n=400 mật độ 5% tốn ~20 ms so với ~3 ms của Dijkstra (~7×), kể cả khi đã hội tụ sớm. Chỉ trả giá đó khi có trọng số âm thật.
+
+
 ## Chạy test
 
 ```bash
-python -m unittest discover -s tests -v   # 43 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật
+python -m unittest discover -s tests -v   # 57 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên
 ```
 
 ## Lộ trình
 
 - [ ] Sắp xếp: introsort, radix sort, timsort thu nhỏ — benchmark theo phân phối dữ liệu
-- [ ] Đồ thị: Dijkstra + binary heap vs Fibonacci heap thực tế, A* với heuristic
+- [x] Đồ thị: Dijkstra/A*/hai chiều/0-1 BFS/Bellman–Ford kèm số đỉnh mở — v0.5.0 (Fibonacci heap thực tế để sau)
 - [x] Cache phân tầng (FIFO/LRU/LFU/CLOCK/SIEVE/Belady) mô phỏng nạp weight SSD→RAM→VRAM — v0.2.0
 - [x] Admission policy chống loop (W-TinyLFU + Count-Min Sketch) — v0.3.0, loop 0% → 79,25%
 - [ ] Tự chỉnh tỉ lệ window (hill-climbing như Caffeine), LIRS/ARC so sánh
