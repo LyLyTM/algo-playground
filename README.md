@@ -2,7 +2,7 @@
 
 Thuật toán viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), mỗi thuật toán kèm **test đối chiếu với oracle** và **benchmark tái lập được** — để thấy rõ khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không.
 
-> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching: naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, and Aho–Corasick multi-pattern search.
+> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache) benchmarked on synthetic traces.
 
 ## v0.1.0 — Tìm chuỗi (string matching)
 
@@ -43,17 +43,50 @@ Nhiều pattern: **Aho–Corasick 59 ms** so với chạy KMP cho từng pattern
 - **Rabin–Karp chậm nhất ở đây** vì vòng lặp hash thuần Python; giá trị của nó nằm ở mở rộng đa-pattern/2D, không phải đua tốc độ đơn pattern trong Python.
 - Horspool ở ca đối kháng không sụp như lý thuyết vì phép so sánh cửa sổ dùng slice (chạy ở C) — nhắc rằng hằng số cài đặt đôi khi quan trọng ngang độ phức tạp.
 
+
+## v0.2.0 — Cache replacement + cache phân tầng
+
+Mọi chính sách dùng chung giao diện `access(key) -> bool` nên cùng một trace chạy qua tất cả để so hit-rate công bằng. **Belady** (biết trước tương lai, đẩy key dùng lại xa nhất) là trần tối ưu — mốc đo "còn cách tối ưu bao xa". **SIEVE** (NSDI'24) chèn phần tử mới ở đầu, hit chỉ bật bit `visited`, kim quét từ đuôi xóa bit và đẩy phần tử chưa từng được hit lại. **TieredCache** hai tầng loại trừ nhau (L1 nhỏ/nhanh, L2 lớn/chậm; hit L2 thăng lên L1, bị đẩy khỏi L1 giáng xuống L2) mô phỏng nạp weight SSD→RAM→VRAM theo chi phí từng tầng.
+
+```python
+from algo_playground import SieveCache, TieredCache, simulate
+
+cache = SieveCache(capacity=128)
+simulate(cache, trace)          # -> hit-rate
+tiered = TieredCache(32, 512, cost_l1=1, cost_l2=10, cost_miss=100)
+tiered.access(key)              # 'l1' | 'l2' | 'miss'
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_cache.py`)
+
+100.000 truy cập/kịch bản, dung lượng 128, seed cố định. Hit-rate:
+
+| Kịch bản | FIFO | LRU | LFU | CLOCK | SIEVE | Belady (trần) |
+|---|---:|---:|---:|---:|---:|---:|
+| Zipf α=1.0, 5.000 key | 41,17% | 46,26% | 55,94% | 44,98% | **57,17%** | 65,01% |
+| Hotset 64 + scan dùng-một-lần 20% | 65,74% | 78,24% | **79,73%** | 75,42% | **79,73%** | 79,73% |
+| Loop working-set 160 > dung lượng 128 | 0% | 0% | 0% | 0% | 0% | 79,76% |
+| Hotset 100 dịch chuyển giữa chừng | **99,80%** | **99,80%** | 63,78% | **99,80%** | 99,43% | 99,80% |
+
+Đọc số liệu cho đúng:
+
+- **SIEVE thắng cả LFU trên Zipf** (57,17% vs 55,94%) dù cơ chế đơn giản hơn nhiều, và **chạm trần Belady** ở kịch bản scan — phần tử dùng-một-lần bị đẩy trước khi kịp phá hotset.
+- **LFU sụp khi hotset dịch chuyển** (63,78%): tần suất quá khứ không giảm nên key hot cũ "bám" cache, key hot mới bị đẩy lẫn nhau. Đây là lý do LFU thật luôn kèm aging/decay.
+- **Loop là điểm mù của mọi chính sách trực tuyến ở đây**: working-set chỉ lớn hơn cache 25% mà hit-rate = 0, trong khi Belady đạt 79,76%. Muốn qua được loop cần admission policy / nhận diện vòng lặp (hướng LIRS, ARC) — để dành cho bản sau, ghi rõ thay vì giấu.
+- **Phân tầng theo chi phí** (trace Zipf, hit nhanh = 1, miss = 100): LRU một tầng dung lượng 128 tốn **54,20**/truy cập; hai tầng L1=32 (chi phí 1) + L2=512 (chi phí 10) tốn **38,15** (−30%). Lưu ý tổng dung lượng hai tầng lớn hơn — điểm của mô hình là tầng chậm-rẻ chứa được nhiều hơn tầng nhanh-đắt, đúng bài toán VRAM/RAM/SSD.
+
 ## Chạy test
 
 ```bash
-python -m unittest discover -s tests -v   # 9 test, gồm 1.100 ca ngẫu nhiên đối chiếu oracle
+python -m unittest discover -s tests -v   # 20 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace
 ```
 
 ## Lộ trình
 
 - [ ] Sắp xếp: introsort, radix sort, timsort thu nhỏ — benchmark theo phân phối dữ liệu
 - [ ] Đồ thị: Dijkstra + binary heap vs Fibonacci heap thực tế, A* với heuristic
-- [ ] Cache phân tầng (LRU/LFU/Belady) mô phỏng nạp weight SSD→RAM→VRAM
+- [x] Cache phân tầng (FIFO/LRU/LFU/CLOCK/SIEVE/Belady) mô phỏng nạp weight SSD→RAM→VRAM — v0.2.0
+- [ ] Admission policy chống loop (TinyLFU/LIRS/ARC) — điểm mù đã đo ở v0.2.0
 - [ ] Cấu trúc xác suất: Bloom filter, Count–Min Sketch, HyperLogLog kèm sai số đo thật
 
 ## Giấy phép
