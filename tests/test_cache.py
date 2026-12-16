@@ -11,6 +11,7 @@ from algo_playground.cache import (
     LRUCache,
     SieveCache,
     TieredCache,
+    WindowTinyLFUCache,
     simulate,
 )
 
@@ -221,3 +222,66 @@ class TestWindowTinyLFU(unittest.TestCase):
             for _ in range(2000):
                 cache.access(rng.randrange(50))
                 self.assertLessEqual(len(cache), cap)
+
+
+class TestAdaptiveWindowTinyLFU(unittest.TestCase):
+    def _burst_trace(self, rng, n):
+        trace, fresh = [], 10_000
+        weights = [1.0 / (i + 1) for i in range(5_000)]
+        while len(trace) < n:
+            keys = list(range(fresh, fresh + 40))
+            fresh += 40
+            for _ in range(400):
+                if rng.random() < 0.6:
+                    trace.append(rng.choice(keys))
+                else:
+                    trace.append(rng.choices(range(5_000), weights=weights)[0])
+        return trace[:n]
+
+    def test_burst_expands_window_and_beats_fixed(self):
+        from algo_playground.cache import AdaptiveWindowTinyLFUCache
+
+        trace = self._burst_trace(random.Random(7), 60_000)
+        adaptive = AdaptiveWindowTinyLFUCache(128)
+        rate = simulate(adaptive, trace)
+        fixed = simulate(WindowTinyLFUCache(128), trace)
+        self.assertGreater(adaptive.window_capacity, 64)  # window tự mở rộng
+        self.assertGreater(rate, fixed + 0.15)  # đo thật: ~66% vs ~39%
+
+    def test_loop_keeps_window_small(self):
+        from algo_playground.cache import AdaptiveWindowTinyLFUCache
+
+        trace = [i % 160 for i in range(60_000)]
+        adaptive = AdaptiveWindowTinyLFUCache(128)
+        rate = simulate(adaptive, trace)
+        self.assertLessEqual(adaptive.window_capacity, 8)
+        self.assertGreater(rate, 0.75)  # không phá thành quả v0.3.0
+
+    def test_phase_change_shrinks_back(self):
+        from algo_playground.cache import AdaptiveWindowTinyLFUCache
+
+        trace = self._burst_trace(random.Random(9), 40_000) + [
+            i % 160 for i in range(40_000)
+        ]
+        adaptive = AdaptiveWindowTinyLFUCache(128)
+        rate = simulate(adaptive, trace)
+        fixed = simulate(WindowTinyLFUCache(128), trace)
+        self.assertLessEqual(adaptive.window_capacity, 8)  # thu hẹp lại ở pha loop
+        self.assertGreater(rate, fixed + 0.10)
+
+    def test_invariants_small_capacities(self):
+        from algo_playground.cache import AdaptiveWindowTinyLFUCache
+
+        rng = random.Random(23)
+        for cap in (1, 2, 3, 5, 16, 128):
+            cache = AdaptiveWindowTinyLFUCache(cap)
+            for _ in range(3000):
+                cache.access(rng.randrange(50))
+                self.assertLessEqual(len(cache), cap)
+                self.assertGreaterEqual(cache.window_capacity, 1)
+                self.assertLessEqual(
+                    cache.window_capacity, max(1, int(cap * 0.9))
+                )
+                # Không key nào nằm ở hai đoạn cùng lúc.
+                segments = [set(cache._window), set(cache._probation), set(cache._protected)]
+                self.assertEqual(sum(len(s) for s in segments), len(set().union(*segments)))

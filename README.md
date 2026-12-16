@@ -2,7 +2,7 @@
 
 Thuật toán viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), mỗi thuật toán kèm **test đối chiếu với oracle** và **benchmark tái lập được** — để thấy rõ khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không.
 
-> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x.
+> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x; v0.7.0 adds an adaptive W-TinyLFU that hill-climbs its window size using per-slot hit density plus ghost-list regret: on a burst trace it expands the window 1% -> 85% and lifts hit-rate 38.94% -> 65.81% (best fixed ratio known in advance: 67.71%), while on Zipf/scan/loop it stays at 1% and matches the fixed optimum; on phase-change traces it beats every fixed ratio (68.03% vs 53.33% best fixed).
 
 ## v0.1.0 — Tìm chuỗi (string matching)
 
@@ -218,10 +218,47 @@ Radix theo khoảng giá trị (n = 50.000): 0..255 → 1 lượt, 54 ms; 0..2¹
 - **Timsort-lite thua trên dữ liệu ngẫu nhiên** (356 ms, nhiều so sánh nhất): run tự nhiên ngắn, phải insertion-sort kéo lên minrun rồi gộp nhiều tầng — trả giá cho tính ổn định và khả năng thích ứng mà dữ liệu ngẫu nhiên không dùng tới. Và **sorted() C nhanh hơn mọi bản Python thuần 10–70×**: trong Python thật, đừng tự viết sắp xếp để đua tốc độ; viết để hiểu, hoặc khi khóa/cấu trúc đặc biệt (radix cho số nguyên khoảng hẹp là ngoại lệ đáng cân nhắc ở ngôn ngữ biên dịch).
 
 
+## v0.7.0 — W-TinyLFU tự chỉnh window (hill-climbing kiểu Caffeine)
+
+v0.3.0 để lại một điểm yếu ghi rõ: window cố định 1%. Quét tỉ lệ cố định 1%–90% cho thấy **không có con số đúng cho mọi trace**: Zipf/loop/scan tối ưu ở 1%, nhưng trace *burst* (đợt 40 key mới lặp dồn dập trên nền Zipf — key sống ngắn, tần suất tích lũy không kịp thắng admission, nhưng lặp đủ dày để window lớn giữ được) tối ưu ở ~70% (38,94% → 67,71%). `AdaptiveWindowTinyLFUCache` tự chỉnh kích thước window mỗi `sample_size` truy cập (mặc định 10× dung lượng):
+
+- **Tín hiệu chính — mật độ hit mỗi slot**: hit của window/kích thước window so với hit của main/kích thước main. Đo thật, tỉ lệ này là 0–0,3 ở Zipf/scan/loop và 1,2–3,7 ở burst/hotset-dịch-chuyển. Slot window năng suất hơn → mở rộng; kém hơn một nửa → thu hẹp; vùng chết [0,5, 1] giữ nguyên tránh dao động.
+- **Tín hiệu dự phòng — ghost-list regret**: key bị từ chối admission / bị đẩy khỏi main vào ghost list kèm mốc truy cập cuối; quay lại nhanh (trong vòng `capacity` truy cập, trọng số giảm tuyến tính) là "hối tiếc". Hối tiếc vượt 1% mẫu thì phá vùng chết. Đo thật hối tiếc đẩy-ra gần như luôn ~0, nên mật độ hit mới là tín hiệu thu hẹp chính.
+- **Hill-climbing trên bước nhảy**: đi tiếp cùng hướng bước nhân đôi (trần 1/8 dung lượng), đảo hướng bước chia đôi; chạm biên thì bước reset để pha workload sau không nhảy vọt. Window chặn trong [1, 90% dung lượng]; thu hẹp thì key window đi qua admission như thường, mở rộng thì main đẩy LRU probation trước, protected sau.
+
+``python
+from algo_playground import AdaptiveWindowTinyLFUCache, simulate
+
+cache = AdaptiveWindowTinyLFUCache(capacity=128)
+simulate(cache, trace)
+cache.window_history   # [(0, 1), (1280, 5), ..., (10240, 109)] quá trình thích ứng
+``
+
+### Benchmark (tái lập: `python benchmarks/bench_adaptive.py`)
+
+100.000 truy cập/kịch bản, dung lượng 128, seed cố định. "Cố định tốt nhất" là tỉ lệ tốt nhất khi quét 1%–90% *biết trước trace* — mốc thực tế không đạt được.
+
+| Kịch bản | Cố định 1% | Cố định tốt nhất | Adaptive | Window cuối |
+|---|---:|---:|---:|---:|
+| Zipf α=1.0 | 56,68% | 56,68% (@1%) | 56,59% | 1% |
+| Hotset 64 + scan 20% | 79,73% | 79,73% (@5%) | **79,73%** | 1% |
+| Loop working-set 160 | 79,25% | 79,25% (@1%) | **79,25%** | 1% |
+| Hotset dịch chuyển | 99,35% | 99,80% (@90%) | 99,35% | 1% |
+| Burst key mới + nền Zipf | 38,94% | 67,71% (@70%) | **65,81%** | 85% |
+| Đổi pha loop → burst | 58,75% | 58,75% (@1%) | **71,27%** | 87% |
+| Đổi pha burst → loop | 45,86% | 53,33% (@30%) | **68,03%** | 1% |
+
+Đọc số liệu cho đúng:
+
+- **Đổi pha là nơi adaptive thắng mọi tỉ lệ cố định**, kể cả tỉ lệ tốt nhất biết-trước: burst→loop đạt 68,03% so với 53,33% của cố định tốt nhất, vì nó mở window ở pha burst rồi thu hẹp về 1% ở pha loop (lịch sử: 1 → … → 109 → … → 1). Đây là giá trị thật của tự chỉnh: workload thật đổi pha liên tục.
+- **Không phá trace cũ**: Zipf/scan/loop giữ window 1% và chạm mức cố định tối ưu (Zipf mất 0,09 điểm vì dao động nhỏ 1↔3 slot khi mật độ mẫu nhiễu — chi phí thật của việc luôn lắng nghe tín hiệu).
+- **Hai bản tín hiệu đầu tiên đều sụp và bị loại bằng số liệu**: đếm hối tiếc thô khiến loop mở window tới 90% (hit 79,25% → 11,15%) vì key loop bị từ chối *luôn* quay lại; thêm trọng số theo khoảng cách vẫn sụp vì mốc tính từ lúc bị từ chối — key loop nằm trong window suốt hàng trăm lượt hit của main nên khoảng cách đo được ngắn giả tạo. Phải tính từ lần truy cập cuối của key, và cuối cùng mật độ hit mỗi slot mới là tín hiệu tách bạch nhất.
+- **Hotset dịch chuyển không mở window** dù tỉ lệ cố định 90% tốt hơn 0,45 điểm: mật độ hit đo theo mẫu dao động quanh ngưỡng nên bộ điều khiển ở lại vùng chết. Chấp nhận được — phần thưởng nhỏ, rủi ro dao động lớn — nhưng ghi rõ thay vì giấu.
+
 ## Chạy test
 
 ``bash
-python -m unittest discover -s tests -v   # 72 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên
+python -m unittest discover -s tests -v   # 76 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên
 ``
 
 ## Lộ trình
@@ -230,7 +267,8 @@ python -m unittest discover -s tests -v   # 72 test: 1.100 ca tìm chuỗi + 300
 - [x] Đồ thị: Dijkstra/A*/hai chiều/0-1 BFS/Bellman–Ford kèm số đỉnh mở — v0.5.0 (Fibonacci heap thực tế để sau)
 - [x] Cache phân tầng (FIFO/LRU/LFU/CLOCK/SIEVE/Belady) mô phỏng nạp weight SSD→RAM→VRAM — v0.2.0
 - [x] Admission policy chống loop (W-TinyLFU + Count-Min Sketch) — v0.3.0, loop 0% → 79,25%
-- [ ] Tự chỉnh tỉ lệ window (hill-climbing như Caffeine), LIRS/ARC so sánh
+- [x] Tự chỉnh tỉ lệ window (hill-climbing như Caffeine) — v0.7.0, burst 38,94% → 65,81%, đổi pha thắng mọi tỉ lệ cố định
+- [ ] LIRS/ARC so sánh
 - [x] Cấu trúc xác suất: Bloom filter, HyperLogLog, Count Sketch kèm sai số đo thật — v0.4.0 (Count–Min Sketch ở v0.3.0)
 
 ## Giấy phép

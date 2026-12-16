@@ -17,6 +17,9 @@ Chính sách:
 - ``BeladyCache``— oracle ngoại tuyến: đẩy key có lần dùng kế tiếp xa nhất.
 - ``WindowTinyLFUCache`` — W-TinyLFU: window LRU + admission policy đấu
   tần suất bằng Count-Min Sketch; thuốc cho loop/scan.
+- ``AdaptiveWindowTinyLFUCache`` — W-TinyLFU tự chỉnh kích thước window
+  bằng hill-climbing trên tín hiệu "hối tiếc" từ ghost list (kiểu
+  Caffeine): không tỉ lệ window cố định nào thắng mọi trace.
 - ``TieredCache``— hai tầng loại trừ nhau (L1 nhỏ/nhanh, L2 lớn/chậm):
   hit ở L2 thì thăng lên L1, phần tử bị đẩy khỏi L1 giáng xuống L2.
   Mô phỏng nạp weight SSD -> RAM -> VRAM theo chi phí từng tầng.
@@ -37,6 +40,7 @@ __all__ = [
     "TieredCache",
     "CountMinSketch",
     "WindowTinyLFUCache",
+    "AdaptiveWindowTinyLFUCache",
     "simulate",
 ]
 
@@ -465,6 +469,8 @@ class WindowTinyLFUCache(_Base):
         )
         self.admissions = 0
         self.rejections = 0
+        self.window_hits = 0
+        self.main_hits = 0
 
     def __len__(self) -> int:
         return len(self._window) + len(self._probation) + len(self._protected)
@@ -477,13 +483,16 @@ class WindowTinyLFUCache(_Base):
         if key in self._window:
             self._window.move_to_end(key)
             self.hits += 1
+            self.window_hits += 1
             return True
         if key in self._protected:
             self._protected.move_to_end(key)
             self.hits += 1
+            self.main_hits += 1
             return True
         if key in self._probation:
             self.hits += 1
+            self.main_hits += 1
             del self._probation[key]
             if self.protected_capacity == 0:
                 self._probation[key] = None
@@ -520,5 +529,178 @@ class WindowTinyLFUCache(_Base):
             del victim_seg[victim]
             self._probation[candidate] = None
             self.admissions += 1
+            self._on_evict_main(victim)
         else:
             self.rejections += 1
+            self._on_reject(candidate)
+
+    # Hook cho lớp con (adaptive): mặc định không làm gì.
+    def _on_reject(self, candidate: Key) -> None:
+        pass
+
+    def _on_evict_main(self, victim: Key) -> None:
+        pass
+
+
+class AdaptiveWindowTinyLFUCache(WindowTinyLFUCache):
+    """W-TinyLFU tự chỉnh kích thước window (hill-climbing kiểu Caffeine).
+
+    Quét tỉ lệ cố định cho thấy không có con số đúng cho mọi trace:
+    Zipf/loop/scan tối ưu ở window ~1%, nhưng trace *burst* (key mới
+    xuất hiện, lặp dồn dập một lúc rồi biến mất) tối ưu ở ~70% —
+    window 1% gần như không giữ được key burst nào đủ lâu, admission
+    lại từ chối chúng vì tần suất tích lũy chưa kịp cao. Caffeine giải
+    quyết bằng cách tự chỉnh tỉ lệ window theo workload; bản này làm
+    điều tương tự với tín hiệu đo được tại chỗ:
+
+    - **Ghost list hối tiếc**: key bị từ chối admission và key bị đẩy
+      khỏi main được ghi vào hai ghost list kèm mốc thời gian (chỉ giữ
+      key, không giữ dữ liệu, mỗi list tối đa ``capacity`` key — ý
+      tưởng ghost list của ARC). Key bị từ chối mà quay lại *nhanh*
+      (trong vòng ``capacity`` truy cập, tức window lớn hơn đã giữ
+      được nó) = window quá nhỏ; key bị đẩy khỏi main mà quay lại
+      nhanh = main quá nhỏ. Trọng số hối tiếc giảm tuyến tính theo
+      khoảng cách quay lại và bằng 0 sau ``capacity`` truy cập: ở
+      trace loop, key bị từ chối luôn quay lại nhưng sau 160 truy cập
+      (> dung lượng 128) nên không tính là hối tiếc — window nào cũng
+      không giữ nổi nó, mở rộng window chỉ phá main. (Bản đầu đếm hối
+      tiếc thô không trọng số đã sụp loop 79% -> 11% vì đúng lý do
+      này; benchmark giữ lại để thấy.)
+    - Mỗi ``sample_size`` truy cập, so **mật độ hit mỗi slot**:
+      hit của window / kích thước window với hit của main / kích
+      thước main. Slot window năng suất hơn slot main -> mở rộng
+      window; kém hơn một nửa -> thu hẹp. Đo thật: tỉ lệ mật độ này
+      ở Zipf/scan/loop là 0-0,3 (window nhỏ là đúng), ở burst/shift
+      là 1,2-3,7 (window lớn là đúng) — tín hiệu tách bạch. Vùng
+      chết [0,5, 1] giữ nguyên để tránh dao động, trừ khi hối tiếc
+      ghost vượt 1% số truy cập của mẫu (bằng chứng mạnh) thì phá
+      vùng chết theo hướng hối tiếc. Hối tiếc đẩy-ra gần như luôn
+      ~0 trong đo thật (nạn nhân probation quay lại sau hơn
+      ``capacity`` truy cập) nên mật độ hit mới là tín hiệu thu hẹp
+      chính, hối tiếc từ chối là tín hiệu mở rộng dự phòng.
+    ``window_history`` ghi (số truy cập, kích thước window) sau mỗi
+    lần chỉnh để vẽ/đo quá trình thích ứng.
+    """
+
+    def __init__(
+        self,
+        capacity: int,
+        window_ratio: float = 0.01,
+        sample_size: Optional[int] = None,
+    ) -> None:
+        super().__init__(capacity, window_ratio=window_ratio)
+        self.sample_size = sample_size or max(1000, capacity * 10)
+        if self.sample_size < 1:
+            raise ValueError("sample_size phải >= 1")
+        self._ghost_rejected: "OrderedDict[Key, int]" = OrderedDict()
+        self._ghost_evicted: "OrderedDict[Key, int]" = OrderedDict()
+        # Mốc truy cập cuối của key đang cư trú: khoảng cách hối tiếc
+        # phải tính từ lần dùng cuối, không phải từ lúc bị đẩy ra —
+        # key loop nằm trong window suốt hàng trăm lượt hit của main
+        # nên tính từ lúc bị từ chối sẽ ra khoảng cách ngắn giả tạo.
+        self._last_seen: dict[Key, int] = {}
+        self._regret_reject = 0.0
+        self._regret_evict = 0.0
+        self._since_sample = 0
+        self._step = max(1, capacity // 32)
+        self._max_step = max(1, capacity // 8)
+        self._direction = 0  # +1 mở rộng, -1 thu hẹp, 0 chưa chỉnh
+        self.adaptations = 0
+        self._prev_window_hits = 0
+        self._prev_main_hits = 0
+        self.window_history: list[tuple[int, int]] = [(0, self.window_capacity)]
+
+    @property
+    def window_ratio_now(self) -> float:
+        return self.window_capacity / self.capacity
+
+    def _ghost_add(self, ghost: "OrderedDict[Key, int]", key: Key) -> None:
+        ghost[key] = self._last_seen.pop(key, self.hits + self.misses)
+        ghost.move_to_end(key)
+        while len(ghost) > self.capacity:
+            ghost.popitem(last=False)
+
+    def _on_reject(self, candidate: Key) -> None:
+        self._ghost_add(self._ghost_rejected, candidate)
+
+    def _on_evict_main(self, victim: Key) -> None:
+        self._ghost_add(self._ghost_evicted, victim)
+
+    def access(self, key: Key) -> bool:
+        if key not in self:
+            # Miss mà key còn trong ghost = quyết định cũ gây hối tiếc,
+            # trọng số theo độ nhanh của lần quay lại (xem docstring).
+            now = self.hits + self.misses
+            for ghost, attr in (
+                (self._ghost_rejected, "_regret_reject"),
+                (self._ghost_evicted, "_regret_evict"),
+            ):
+                if key in ghost:
+                    distance = now - ghost.pop(key)
+                    weight = max(0.0, 1.0 - distance / self.capacity)
+                    setattr(self, attr, getattr(self, attr) + weight)
+                    break
+        hit = super().access(key)
+        if key in self:
+            self._last_seen[key] = self.hits + self.misses
+        self._since_sample += 1
+        if self._since_sample >= self.sample_size:
+            self._since_sample = 0
+            self._adapt()
+        return hit
+
+    def _adapt(self) -> None:
+        reject, evict = self._regret_reject, self._regret_evict
+        self._regret_reject = self._regret_evict = 0.0
+        window_hits = self.window_hits - self._prev_window_hits
+        main_hits = self.main_hits - self._prev_main_hits
+        self._prev_window_hits = self.window_hits
+        self._prev_main_hits = self.main_hits
+        main_capacity = max(1, self.capacity - self.window_capacity)
+        density_ratio = (window_hits / self.window_capacity) / max(
+            1e-9, main_hits / main_capacity
+        )
+        strong = 0.01 * self.sample_size
+        if density_ratio > 1.0 or (reject > strong and reject > evict):
+            direction = 1
+        elif density_ratio < 0.5 or (evict > strong and evict > reject):
+            direction = -1
+        else:
+            return  # vùng chết: tín hiệu yếu, giữ nguyên tránh dao động
+        if direction == self._direction:
+            self._step = min(self._max_step, self._step * 2)
+        elif self._direction != 0:
+            self._step = max(1, self._step // 2)
+        self._direction = direction
+        max_window = max(1, int(self.capacity * 0.9))
+        new_window = min(max_window, max(1, self.window_capacity + direction * self._step))
+        if new_window != self.window_capacity:
+            self._resize(new_window)
+            self.adaptations += 1
+            self.window_history.append((self.hits + self.misses, self.window_capacity))
+        else:
+            # Chạm biên: đừng để bước nhảy phình trong lúc đứng yên,
+            # kẻo pha workload sau nhảy vọt ngay mẫu đầu tiên.
+            self._step = max(1, self.capacity // 32)
+
+    def _resize(self, new_window: int) -> None:
+        """Đổi kích thước window, cân bằng lại các đoạn, không mất key oan.
+
+        Window thu hẹp: key LRU của window đi qua admission như thường
+        (đấu tần suất với nạn nhân probation). Window mở rộng: main
+        thừa chỗ thì đẩy LRU của probation trước, protected sau, nạn
+        nhân vào ghost list để tín hiệu hối tiếc vẫn đo được.
+        """
+        self.window_capacity = new_window
+        main = self.capacity - new_window
+        self.probation_capacity = max(1, round(main * 0.2)) if main else 0
+        self.protected_capacity = main - self.probation_capacity
+        while len(self._window) > self.window_capacity:
+            candidate, _ = self._window.popitem(last=False)
+            self._admit(candidate)
+        while len(self._protected) > self.protected_capacity:
+            demoted, _ = self._protected.popitem(last=False)
+            self._probation[demoted] = None
+        while len(self._probation) > self.probation_capacity:
+            victim, _ = self._probation.popitem(last=False)
+            self._on_evict_main(victim)
