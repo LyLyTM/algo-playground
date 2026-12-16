@@ -285,3 +285,87 @@ class TestAdaptiveWindowTinyLFU(unittest.TestCase):
                 # Không key nào nằm ở hai đoạn cùng lúc.
                 segments = [set(cache._window), set(cache._probation), set(cache._protected)]
                 self.assertEqual(sum(len(s) for s in segments), len(set().union(*segments)))
+
+
+
+class TestARC(unittest.TestCase):
+    def test_invariants_small_capacities(self):
+        from algo_playground.cache import ARCCache
+
+        rng = random.Random(31)
+        for cap in (1, 2, 3, 5, 16, 128):
+            cache = ARCCache(cap)
+            for _ in range(5000):
+                cache.access(rng.randrange(300))
+                self.assertLessEqual(len(cache), cap)
+                self.assertGreaterEqual(cache.p, 0.0)
+                self.assertLessEqual(cache.p, float(cap))
+                # Bất biến bài báo gốc: |T1|+|B1| <= c, tổng <= 2c, rời nhau.
+                self.assertLessEqual(len(cache._t1) + len(cache._b1), cap)
+                lists = [cache._t1, cache._t2, cache._b1, cache._b2]
+                self.assertLessEqual(sum(len(x) for x in lists), 2 * cap)
+                sets = [set(x) for x in lists]
+                self.assertEqual(
+                    sum(len(s) for s in sets), len(set().union(*sets))
+                )
+
+    def test_hit_promotes_t1_to_t2(self):
+        from algo_playground.cache import ARCCache
+
+        cache = ARCCache(4)
+        self.assertFalse(cache.access("a"))
+        self.assertIn("a", cache._t1)
+        self.assertTrue(cache.access("a"))
+        self.assertIn("a", cache._t2)
+        self.assertNotIn("a", cache._t1)
+
+    def test_never_beats_belady(self):
+        from algo_playground.cache import ARCCache
+
+        rng = random.Random(37)
+        for _ in range(50):
+            trace = [rng.randrange(40) for _ in range(2000)]
+            arc_rate = simulate(ARCCache(16), trace)
+            belady_rate = simulate(BeladyCache(16, trace), trace)
+            self.assertLessEqual(arc_rate, belady_rate + 1e-12)
+
+    def test_loop_blind_spot_no_ghost_no_adaptation(self):
+        # Working set > dung lượng, mọi key "thấy một lần" trong T1:
+        # T1 chiếm hết cache, đẩy thẳng không qua ghost, p không bao
+        # giờ dịch — ARC thoái hóa thành LRU và hit 0% ở loop, trong
+        # khi W-TinyLFU (có admission) giữ được ~79%.
+        from algo_playground.cache import ARCCache
+
+        trace = [i % 160 for i in range(50_000)]
+        arc = ARCCache(128)
+        self.assertEqual(simulate(arc, trace), 0.0)
+        self.assertEqual(arc.p, 0.0)
+        self.assertEqual(arc.ghost_hits_b1 + arc.ghost_hits_b2, 0)
+        self.assertEqual(arc.t2_size, 0)
+        self.assertGreater(simulate(WindowTinyLFUCache(128), trace), 0.75)
+
+    def test_scan_resistance_and_p_adapts(self):
+        # Hotset 64 + scan 20%: ARC chạm trần như SIEVE/W-TinyLFU và
+        # hơn LRU; trên Zipf, ghost hit thật sự dịch p khỏi 0.
+        from algo_playground.cache import ARCCache
+
+        rng = random.Random(41)
+        trace, scan_key = [], 1_000_000
+        for _ in range(60_000):
+            if rng.random() < 0.8:
+                trace.append(rng.randrange(64))
+            else:
+                trace.append(scan_key)
+                scan_key += 1
+        arc_rate = simulate(ARCCache(128), trace)
+        self.assertGreater(arc_rate, simulate(LRUCache(128), trace))
+        self.assertGreater(arc_rate, 0.79)
+
+        weights = [1.0 / (i + 1) for i in range(5_000)]
+        zipf = rng.choices(range(5_000), weights=weights, k=60_000)
+        arc = ARCCache(128)
+        simulate(arc, zipf)
+        self.assertGreater(arc.ghost_hits_b1, 0)
+        self.assertGreater(arc.ghost_hits_b2, 0)
+        self.assertGreater(arc.p, 0.0)
+        self.assertGreater(arc.t2_size, arc.t1_size)  # frequency thắng ở Zipf

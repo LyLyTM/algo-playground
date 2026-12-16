@@ -1,6 +1,7 @@
 """algo-playground — thuật toán viết lại từ đầu, kèm test và benchmark tái lập được."""
 
 from .cache import (
+    ARCCache,
     AdaptiveWindowTinyLFUCache,
     BeladyCache,
     ClockCache,
@@ -34,9 +35,10 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
+    "ARCCache",
     "AdaptiveWindowTinyLFUCache",
     "AhoCorasick",
     "BeladyCache",

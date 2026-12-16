@@ -20,6 +20,8 @@ Chính sách:
 - ``AdaptiveWindowTinyLFUCache`` — W-TinyLFU tự chỉnh kích thước window
   bằng hill-climbing trên tín hiệu "hối tiếc" từ ghost list (kiểu
   Caffeine): không tỉ lệ window cố định nào thắng mọi trace.
+- ``ARCCache``   — ARC (FAST'03): T1 recency + T2 frequency + ghost
+  list B1/B2, tham số p tự dịch theo hối tiếc; không admission policy.
 - ``TieredCache``— hai tầng loại trừ nhau (L1 nhỏ/nhanh, L2 lớn/chậm):
   hit ở L2 thì thăng lên L1, phần tử bị đẩy khỏi L1 giáng xuống L2.
   Mô phỏng nạp weight SSD -> RAM -> VRAM theo chi phí từng tầng.
@@ -41,6 +43,7 @@ __all__ = [
     "CountMinSketch",
     "WindowTinyLFUCache",
     "AdaptiveWindowTinyLFUCache",
+    "ARCCache",
     "simulate",
 ]
 
@@ -704,3 +707,114 @@ class AdaptiveWindowTinyLFUCache(WindowTinyLFUCache):
         while len(self._probation) > self.probation_capacity:
             victim, _ = self._probation.popitem(last=False)
             self._on_evict_main(victim)
+
+
+class ARCCache(_Base):
+    """ARC — Adaptive Replacement Cache (Megiddo & Modha, FAST 2003).
+
+    Tổ tiên của mọi cơ chế "ghost list" trong file này: ARC giữ hai danh
+    sách LRU thật — ``T1`` cho key mới thấy một lần (recency) và ``T2``
+    cho key đã thấy từ hai lần (frequency) — cộng hai *ghost list*
+    ``B1``/``B2`` chỉ giữ key (không giữ dữ liệu) của phần tử vừa bị đẩy
+    khỏi T1/T2. Tham số ``p`` là kích thước mục tiêu của T1; nó tự dịch
+    chuyển theo bằng chứng hối tiếc: key trong B1 quay lại nghĩa là T1
+    bị cắt quá tay (tăng ``p``), key trong B2 quay lại nghĩa là T2 bị
+    cắt quá tay (giảm ``p``). Bước dịch tỉ lệ nghịch với kích thước
+    ghost list phía bên kia, đúng công thức bài báo gốc:
+    ``delta = max(1, |B2|/|B1|)`` (và đối xứng).
+
+    Khác W-TinyLFU ở triết lý: ARC không có admission policy — mọi key
+    miss đều vào T1, key scan dùng-một-lần vẫn chiếm chỗ thật, chỉ là
+    bị đẩy nhanh vì ``p`` co lại khi chúng không quay lại. Benchmark
+    ``bench_arc.py`` đặt hai triết lý cạnh nhau trên cùng trace, gồm cả
+    trace đổi pha nơi bản adaptive ở v0.7.0 thắng mọi tỉ lệ cố định.
+
+    Bất biến (kiểm trong test): ``|T1|+|T2| <= capacity``,
+    ``|T1|+|B1| <= capacity``, tổng bốn danh sách ``<= 2*capacity``,
+    bốn danh sách rời nhau, ``0 <= p <= capacity``.
+    """
+
+    def __init__(self, capacity: int) -> None:
+        super().__init__(capacity)
+        self._t1: "OrderedDict[Key, None]" = OrderedDict()  # LRU -> MRU
+        self._t2: "OrderedDict[Key, None]" = OrderedDict()
+        self._b1: "OrderedDict[Key, None]" = OrderedDict()
+        self._b2: "OrderedDict[Key, None]" = OrderedDict()
+        self.p = 0.0  # kích thước mục tiêu của T1, tự thích ứng
+        self.ghost_hits_b1 = 0
+        self.ghost_hits_b2 = 0
+        self.p_history: list[tuple[int, float]] = [(0, 0.0)]
+
+    def __len__(self) -> int:
+        return len(self._t1) + len(self._t2)
+
+    def __contains__(self, key: Key) -> bool:
+        return key in self._t1 or key in self._t2
+
+    @property
+    def t1_size(self) -> int:
+        return len(self._t1)
+
+    @property
+    def t2_size(self) -> int:
+        return len(self._t2)
+
+    def _replace(self, key: Key) -> None:
+        """Đẩy một phần tử thật sang ghost list theo phía ``p`` chỉ định."""
+        if self._t1 and (
+            (key in self._b2 and len(self._t1) == self.p) or len(self._t1) > self.p
+        ):
+            victim, _ = self._t1.popitem(last=False)
+            self._b1[victim] = None
+        elif self._t2:
+            victim, _ = self._t2.popitem(last=False)
+            self._b2[victim] = None
+        elif self._t1:  # T2 rỗng nhưng vẫn phải nhường chỗ
+            victim, _ = self._t1.popitem(last=False)
+            self._b1[victim] = None
+
+    def access(self, key: Key) -> bool:
+        c = self.capacity
+        # Ca 1: hit thật — key chứng minh được dùng lại, thăng lên T2.
+        if key in self._t1 or key in self._t2:
+            self._t1.pop(key, None)
+            self._t2[key] = None
+            self._t2.move_to_end(key)
+            self.hits += 1
+            return True
+        self.misses += 1
+        # Ca 2: ghost hit B1 — T1 bị cắt quá tay, nới mục tiêu T1.
+        if key in self._b1:
+            self.ghost_hits_b1 += 1
+            delta = max(1.0, len(self._b2) / len(self._b1))
+            self.p = min(float(c), self.p + delta)
+            self._replace(key)
+            del self._b1[key]
+            self._t2[key] = None
+            self.p_history.append((self.hits + self.misses, self.p))
+            return False
+        # Ca 3: ghost hit B2 — T2 bị cắt quá tay, thu mục tiêu T1.
+        if key in self._b2:
+            self.ghost_hits_b2 += 1
+            delta = max(1.0, len(self._b1) / len(self._b2))
+            self.p = max(0.0, self.p - delta)
+            self._replace(key)
+            del self._b2[key]
+            self._t2[key] = None
+            self.p_history.append((self.hits + self.misses, self.p))
+            return False
+        # Ca 4: key hoàn toàn mới.
+        l1 = len(self._t1) + len(self._b1)
+        total = l1 + len(self._t2) + len(self._b2)
+        if l1 == c:
+            if len(self._t1) < c:
+                self._b1.popitem(last=False)  # quên ghost cũ nhất của B1
+                self._replace(key)
+            else:
+                self._t1.popitem(last=False)  # T1 chiếm hết: đẩy thẳng, không ghost
+        elif l1 < c and total >= c:
+            if total == 2 * c:
+                self._b2.popitem(last=False)
+            self._replace(key)
+        self._t1[key] = None
+        return False

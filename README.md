@@ -2,7 +2,7 @@
 
 Thuật toán viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), mỗi thuật toán kèm **test đối chiếu với oracle** và **benchmark tái lập được** — để thấy rõ khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không.
 
-> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x; v0.7.0 adds an adaptive W-TinyLFU that hill-climbs its window size using per-slot hit density plus ghost-list regret: on a burst trace it expands the window 1% -> 85% and lifts hit-rate 38.94% -> 65.81% (best fixed ratio known in advance: 67.71%), while on Zipf/scan/loop it stays at 1% and matches the fixed optimum; on phase-change traces it beats every fixed ratio (68.03% vs 53.33% best fixed).
+> **English summary:** Algorithms reimplemented from scratch in pure Python (stdlib only), each with oracle-checked tests and reproducible benchmarks. v0.1.0 covers string matching (naive, KMP, Boyer–Moore–Horspool, Rabin–Karp, Aho–Corasick); v0.2.0 adds cache replacement policies (FIFO, LRU, LFU, CLOCK, SIEVE, Belady oracle, two-tier exclusive cache); v0.3.0 adds W-TinyLFU admission policy (Count-Min Sketch frequency sketch with aging) that fixes the loop blind spot: 0% -> 79.25% hit-rate, near the 79.76% Belady ceiling; v0.4.0 adds probabilistic structures (Bloom filter, HyperLogLog, Count Sketch) with measured-vs-theory error tables; v0.5.0 adds shortest paths (Dijkstra, A*, bidirectional Dijkstra, 0-1 BFS, Bellman-Ford) benchmarked by expanded-node counts: A* expands 399 vs Dijkstra's 40,000 nodes on an open 200x200 grid, while bidirectional search expands 36x fewer nodes on a sparse random graph yet runs slower in Python once reverse-graph construction is counted; v0.6.0 adds sorting (introsort with Bentley-McIlroy 3-way partition, LSD radix sort for integers, a miniature TimSort with natural runs) benchmarked across eight data distributions: radix wins on random 32-bit ints, TimSort-lite wins on structured data (2 runs, ~100k comparisons on organ-pipe where introsort needs 169 heapsort rescues), and CPython's C Timsort beats all pure-Python versions by 10-70x; v0.7.0 adds an adaptive W-TinyLFU that hill-climbs its window size using per-slot hit density plus ghost-list regret: on a burst trace it expands the window 1% -> 85% and lifts hit-rate 38.94% -> 65.81% (best fixed ratio known in advance: 67.71%), while on Zipf/scan/loop it stays at 1% and matches the fixed optimum; on phase-change traces it beats every fixed ratio (68.03% vs 53.33% best fixed); v0.8.0 adds ARC (Megiddo & Modha, FAST'03) — T1 recency + T2 frequency + ghost lists B1/B2 with self-tuning target p, no admission policy — and pits the two philosophies against each other: ARC nearly matches the adaptive W-TinyLFU on burst (65.20% vs 65.81%) and hits the scan ceiling, but is completely loop-blind (0.00% vs 79.25%) because when the working set exceeds capacity T1 fills the whole cache, evictions bypass the ghost lists, and p never moves.
 
 ## v0.1.0 — Tìm chuỗi (string matching)
 
@@ -255,10 +255,45 @@ cache.window_history   # [(0, 1), (1280, 5), ..., (10240, 109)] quá trình thí
 - **Hai bản tín hiệu đầu tiên đều sụp và bị loại bằng số liệu**: đếm hối tiếc thô khiến loop mở window tới 90% (hit 79,25% → 11,15%) vì key loop bị từ chối *luôn* quay lại; thêm trọng số theo khoảng cách vẫn sụp vì mốc tính từ lúc bị từ chối — key loop nằm trong window suốt hàng trăm lượt hit của main nên khoảng cách đo được ngắn giả tạo. Phải tính từ lần truy cập cuối của key, và cuối cùng mật độ hit mỗi slot mới là tín hiệu tách bạch nhất.
 - **Hotset dịch chuyển không mở window** dù tỉ lệ cố định 90% tốt hơn 0,45 điểm: mật độ hit đo theo mẫu dao động quanh ngưỡng nên bộ điều khiển ở lại vùng chết. Chấp nhận được — phần thưởng nhỏ, rủi ro dao động lớn — nhưng ghi rõ thay vì giấu.
 
+## v0.8.0 — ARC: ghost list tổ tiên, không admission policy
+
+`ARCCache` cài đúng thuật toán gốc của Megiddo & Modha (FAST 2003) — nguồn gốc ý tưởng ghost list mà v0.7.0 mượn. Hai danh sách LRU thật: **T1** cho key mới thấy một lần (recency), **T2** cho key đã thấy từ hai lần (frequency); hai **ghost list B1/B2** chỉ giữ key vừa bị đẩy khỏi T1/T2. Tham số `p` (kích thước mục tiêu của T1) tự dịch theo hối tiếc: key B1 quay lại → tăng `p` thêm `max(1, |B2|/|B1|)`, key B2 quay lại → giảm đối xứng. Điểm khác triết lý với W-TinyLFU: **không có admission policy** — mọi key miss đều vào T1 chiếm chỗ thật, kể cả key scan dùng-một-lần.
+
+```python
+from algo_playground import ARCCache, simulate
+
+cache = ARCCache(capacity=128)
+simulate(cache, trace)
+cache.p, cache.t1_size, cache.t2_size        # trạng thái thích ứng
+cache.ghost_hits_b1, cache.ghost_hits_b2     # bằng chứng hối tiếc hai phía
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_arc.py`)
+
+100.000 truy cập/kịch bản, dung lượng 128, cùng trace/seed với `bench_cache.py` và `bench_adaptive.py`.
+
+| Kịch bản | LRU | SIEVE | ARC | W-TinyLFU 1% | Adaptive v0.7 | Belady |
+|---|---:|---:|---:|---:|---:|---:|
+| Zipf α=1.0 | 46,26% | **57,17%** | 55,59% | 56,68% | 56,59% | 65,01% |
+| Hotset 64 + scan 20% | 78,24% | **79,73%** | **79,73%** | **79,73%** | **79,73%** | 79,73% |
+| Loop working-set 160 | 0,00% | 0,00% | **0,00%** | 79,25% | **79,25%** | 79,76% |
+| Hotset dịch chuyển | **99,80%** | 99,43% | 99,76% | 99,35% | 99,35% | 99,80% |
+| Burst key mới + nền Zipf | 65,97% | 53,04% | 65,20% | 38,94% | **65,81%** | 74,78% |
+| Đổi pha loop → burst | 32,89% | 26,16% | 32,65% | 58,75% | **71,27%** | 77,18% |
+| Đổi pha burst → loop | 33,04% | 33,80% | 32,80% | 45,86% | **68,03%** | 77,24% |
+
+Đọc số liệu cho đúng:
+
+- **ARC mù loop hoàn toàn (0,00%)**, và cơ chế đo được rõ: working set 160 > dung lượng 128, mọi key đều "thấy một lần" nên T1 chiếm hết cache; nhánh thuật toán khi `|T1| = c` đẩy thẳng LRU của T1 *không qua ghost list*, nên B1/B2 trống, ghost hit = 0, `p` đứng yên ở 0 — ARC thoái hóa thành LRU thuần. Đây là khác biệt cấu trúc với admission policy: W-TinyLFU từ chối key mới ngay từ cửa nên giữ được 79,25%. Tự chỉnh tỉ lệ không cứu được khi tín hiệu hối tiếc không bao giờ được ghi.
+- **Burst là sân của ARC**: 65,20% sát adaptive v0.7.0 (65,81%) và bỏ xa W-TinyLFU cố định 1% (38,94%) — `p` tự nới tới 21, T1 giữ 27 slot cho key mới lặp dày. Nhưng LRU thuần còn nhỉnh hơn cả hai ở trace này (65,97%): burst thưởng recency thuần túy, mọi cơ chế bảo vệ frequency đều trả giá một ít.
+- **Scan và hotset dịch chuyển: ARC chạm trần** (79,73% và 99,76%, sát Belady 99,80%) — đúng danh tiếng chống scan của nó, dù không có admission: key scan vào T1 rồi bị đẩy nhanh vì `p` co về 2.
+- **Zipf ARC thua SIEVE** (55,59% vs 57,17%): T2 phình tới 119/128 slot, `p` chỉ còn 8 — ARC đặt cược gần hết vào frequency, trong khi đuôi Zipf thưởng cơ chế "tha" của SIEVE hơn.
+- Đổi pha có chứa loop thì ARC sụp cùng LRU (~33%) vì pha loop kéo hit về 0 bất kể pha kia tốt thế nào; ghost B2 ở burst→loop lên tới 50.391 lần — bằng chứng hối tiếc ngập tràn nhưng không có admission thì không hành động được.
+
 ## Chạy test
 
 ``bash
-python -m unittest discover -s tests -v   # 76 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên
+python -m unittest discover -s tests -v   # 81 test: 1.100 ca tìm chuỗi + 300 trace cache đối chiếu oracle, Belady là trần trên 200 trace, sketch/W-TinyLFU, cấu trúc xác suất đối chiếu set/Counter thật, đường ngắn nhất đối chiếu Bellman–Ford/Dijkstra trên 750 đồ thị ngẫu nhiên, sắp xếp đối chiếu sorted() trên 9 phân phối + 300 mảng ngẫu nhiên
 ``
 
 ## Lộ trình
@@ -268,7 +303,8 @@ python -m unittest discover -s tests -v   # 76 test: 1.100 ca tìm chuỗi + 300
 - [x] Cache phân tầng (FIFO/LRU/LFU/CLOCK/SIEVE/Belady) mô phỏng nạp weight SSD→RAM→VRAM — v0.2.0
 - [x] Admission policy chống loop (W-TinyLFU + Count-Min Sketch) — v0.3.0, loop 0% → 79,25%
 - [x] Tự chỉnh tỉ lệ window (hill-climbing như Caffeine) — v0.7.0, burst 38,94% → 65,81%, đổi pha thắng mọi tỉ lệ cố định
-- [ ] LIRS/ARC so sánh
+- [x] ARC (ghost list B1/B2, tự chỉnh p) đối đầu W-TinyLFU — v0.8.0, ARC mù loop 0% vs 79,25%
+- [ ] LIRS so sánh
 - [x] Cấu trúc xác suất: Bloom filter, HyperLogLog, Count Sketch kèm sai số đo thật — v0.4.0 (Count–Min Sketch ở v0.3.0)
 
 ## Giấy phép
