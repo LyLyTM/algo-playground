@@ -2997,6 +2997,21 @@ Số liệu:
 
 Giới hạn: gridworld nhỏ (tới 64x64) với split chỉ trên x/y nên lá cây là hình chữ nhật — feature tổng quát hơn sẽ làm vùng phức tạp hơn; vùng quyết định ở đây dựng từ bảng chân trị toàn lưới rồi cắt theo frontier (đếm đánh giá policy), chưa dựng tăng dần từ cấu trúc cây như paper; manager không có GC nên số node manager là trần của cài đặt này, không phải của BDD nói chung. Benchmark `bench_safety_bdd.py` 7 phần chạy khoảng 7 giây.
 
+## v1.3.0 — Graphic TSP subcubic: mốc 17/13, heuristic cổ điển đứng ở đâu (mô phỏng arXiv:2612.25813)
+
+Paper "A 17/13-Approximation for the Subcubic Graphic TSP" (Wigal & Yoo, nộp 2026-12-16): thuật toán đa thức tìm closed walk thăm mọi đỉnh trên đồ thị liên thông bậc tối đa 3 với độ dài tối đa 17/13 ≈ 1,308 lần tối ưu, dưới integrality gap 4/3 của relaxation subtour elimination. Abstract không nêu construction nên bản mô phỏng không tái hiện thuật toán của paper; thay vào đó đo heuristic cổ điển so với hai mốc đó bằng oracle chính xác: DP trên (vị trí, mask đã thăm) đối chiếu Held–Karp trên metric closure (trùng nhau trên mọi instance kiểm), walk gấp đôi cây DFS, cây khung + T-join tối ưu (matching trên metric closure của đỉnh bậc lẻ), Christofides trên metric closure, nearest-neighbor + 2-opt, best-of-k cây khung ngẫu nhiên (Prim ngẫu nhiên/Wilson), cận dưới cầu n + số cầu − 1, và hill-climbing hoán đổi cạnh giữ bậc để săn worst-case.
+
+Số liệu:
+
+- **OPT/n của cubic bridgeless nhỏ thấp xa dưới 4/3 — cái khó là tỉ lệ heuristic, không phải OPT**: cubic ngẫu nhiên n=10–16 Hamiltonian 238/240 instance (OPT = n), OPT lớn nhất gặp là n+1; hill-climbing săn OPT/n trên đồ thị bridgeless chỉ tới 11/10 ở n=10 (Petersen), 13/12, 15/14. Integrality gap 4/3 là điểm yếu của LP relaxation chứ không phải độ dài walk tối ưu so với n trên các instance này.
+- **NN + 2-opt trên metric closure gần như tối ưu nhưng không có bảo đảm**: tỉ lệ mean 1,000–1,004, max 1,083 trên cubic ngẫu nhiên n=10–16, tối ưu đúng trên Petersen (11) nhưng kẹt 18 so OPT 16 trên GP(8,3); hill-climbing bẫy NN+2-opt ở n=14 chỉ đẩy được tới 1,071–1,143. Ở quy mô lớn một start duy nhất vẫn cho độ dài/n 1,06–1,11 tại n=50–400.
+- **Christofides và tree+T-join đứng quanh mốc 17/13 và thường vượt**: cubic ngẫu nhiên n=16 Christofides mean 1,267 nhưng vượt 17/13 ở 47% instance (max 1,375), tree+T-join cây DFS mean 1,326 vượt ở 90%; n=400 Christofides 1,458n, treeDFS 1,460n. Hill-climbing tìm được instance n=14 mà Christofides và treeDFS cùng đạt tỉ lệ 1,429 = 10/7 — bảo đảm 1,5 của Christofides là thật, mốc 17/13 cần thuật toán của paper chứ không đến từ heuristic cổ điển.
+- **Chọn cây khung quan trọng hơn T-join**: cây đơn DFS mean/n 1,325 so Prim ngẫu nhiên 1,253 và Wilson uniform 1,256 (n=16); best-of-k cây Prim cải thiện chậm — k=1/20/100/500 cho best/n mean 1,259/1,134/1,106/1,044 ở n=16 và 1,295/1,170/1,130/1,080 ở n=20, vẫn thua NN+2-opt một start. Walk gấp đôi cây DFS tỉ lệ 1,80–1,875 trên cubic ngẫu nhiên nhưng tối ưu đúng trên cây.
+- **Cầu và đỉnh bậc 2 mới là nơi OPT/n lớn**: cây nhị phân OPT = 2n−2 chạm cận cầu; cactus chuỗi t tam giác OPT = 5t−2 (OPT/n → 5/3) trong khi cận cầu chỉ 4t−2, khoảng cách đúng t; hai khối Petersen nối một cầu OPT 26 so cận 22 (thành phần không Hamiltonian tự cộng thêm). Subdivide mỗi cạnh Petersen s lần: construction 11+21s trên n=10+15s, oracle xác nhận chặt tại s=1 (32/25 = 1,280), tỉ lệ tiến tới 1,4 khi s lớn — đỉnh bậc 2 ép walk phải trả detour cho cạnh không dùng.
+- **Subcubic ngẫu nhiên**: thêm cạnh với xác suất 0,3/1,0 vào cây bậc ≤3 đưa OPT/n mean từ 1,857 (cây thuần) xuống 1,089/1,014, OPT vượt cận cầu mean 0,90/0,20; mọi heuristic trừ DFS gấp đôi đều tối ưu đúng trên cây thuần.
+
+Giới hạn: oracle DP chỉ tới n≈16 (riêng Petersen subdivided n=25 chạy được vì BFS trạng thái hẹp), matching T-join chính xác bằng DP tập con khi tập đỉnh lẻ ≤ 20, lớn hơn dùng greedy + hoán đổi cặp nên số quy mô lớn là của bản greedy; tỉ lệ quy mô lớn lấy OPT = n theo tính Hamiltonian gần như chắc chắn của cubic ngẫu nhiên, không chứng minh từng instance; construction subdivided s≥2 chưa có oracle xác nhận chặt. Benchmark `bench_graphic_tsp.py` 7 phần chạy khoảng 47 giây.
+
 ## Giấy phép
 
 MIT — xem [LICENSE](LICENSE).
