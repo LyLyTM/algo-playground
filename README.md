@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.71.0-2ea44f)
+![version](https://img.shields.io/badge/version-0.72.0-2ea44f)
 ![tests](https://img.shields.io/badge/tests-1.114-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **71 phiên bản** (v0.1.0 → v0.71.0), **65 module**, **1.114 test**, **71 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **72 phiên bản** (v0.1.0 → v0.72.0), **66 module**, **1.137 test**, **72 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 71 versions, 65 modules, 1,114 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 72 versions, 66 modules, 1,137 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -137,6 +137,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`resource_estimate.py`](algo_playground/resource_estimate.py) | Ước lượng tài nguyên lượng tử ba mức estimate, analyze, track |
 | [`flex_decoding.py`](algo_playground/flex_decoding.py) | Ngoại suy logits thất bại FLEx: independent vs sequential, hệ số có dấu |
 | [`dinkelbach.py`](algo_playground/dinkelbach.py) | Gốc Dinkelbach trực tuyến cho F1/Jaccard: ngưỡng tối ưu = F1*/2, hệ số bước theo độ cong |
+| [`learned_rotation.py`](algo_playground/learned_rotation.py) | Cơ sở trực giao học được cho nén activation: PCA là yên ngựa của mục tiêu logits |
 
 ## Phát hiện nổi bật
 
@@ -155,11 +156,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.69.0 | Prefix sum query O(1) thua Fenwick ngay cả khi 99% workload là query |
 | v0.70.0 | Ngoại suy logits thất bại thắng nhờ hướng dịch chuyển, không nhờ đa dạng; dấu tối ưu lật theo tỉ lệ tránh-lặp/neo-họ |
 | v0.71.0 | Ngưỡng F1 trực tuyến: gốc Dinkelbach O(1) bộ nhớ ngang oracle, nhưng hệ số bước phải ~1/(pred+pi); pilot 500 đóng băng thua cả ngưỡng 0,5 |
+| v0.72.0 | Nén activation 11,6x: cơ sở học được thắng identity 18,6 lần về méo logits, nhưng PCA là điểm dừng yên ngựa — học từ PCA kẹt cứng |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>70 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>72 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -234,6 +236,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.69.0 | [Tổng hình chữ nhật 2D: sáu cấu trúc, sáu giả định](docs/GHI-CHU-CHI-TIET.md#v0690--tổng-hình-chữ-nhật-2d-sáu-cấu-trúc-sáu-giả-định) |
 | v0.70.0 | [Ngoại suy logits thất bại FLEx: dấu tối ưu lật theo tỉ lệ tránh-lặp/neo-họ (mô phỏng arXiv:2612.21487)](docs/GHI-CHU-CHI-TIET.md#v0700--ngoại-suy-logits-thất-bại-flex-dấu-tối-ưu-lật-theo-tỉ-lệ-tránh-lặpneo-họ-mô-phỏng-arxiv261221487) |
 | v0.71.0 | [Gốc Dinkelbach trực tuyến cho F1/Jaccard: hệ số bước phải khớp độ cong (mô phỏng arXiv:2612.26310)](docs/GHI-CHU-CHI-TIET.md#v0710--gốc-dinkelbach-trực-tuyến-cho-f1jaccard-hệ-số-bước-phải-khớp-độ-cong-mô-phỏng-arxiv261226310) |
+| v0.72.0 | [Cơ sở trực giao học được cho nén activation: PCA là yên ngựa (mô phỏng arXiv:2612.25732)](docs/GHI-CHU-CHI-TIET.md#v0720--cơ-sở-trực-giao-học-được-cho-nén-activation-pca-là-yên-ngựa-mô-phỏng-arxiv261225732) |
 
 </details>
 
