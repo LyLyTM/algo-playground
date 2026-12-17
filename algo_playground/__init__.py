@@ -395,9 +395,42 @@ from .morl import (
     success_prob,
 )
 
-__version__ = "0.51.0"
+from .penumbra import (
+    Scene as PenumbraScene,
+    Selection as PenumbraSelection,
+    interval_stats,
+    make_scene as make_penumbra_scene,
+    quantize_keys,
+    run_average as run_penumbra_average,
+    select_dense,
+    select_oracle as select_penumbra_oracle,
+    select_penumbra,
+    select_shadow_topk,
+    select_tile,
+    shadow_intervals,
+    storage_bits_per_key,
+    tile_uppers,
+    true_scores as penumbra_true_scores,
+)
+
+__version__ = "0.52.0"
 
 __all__ = [
+    "PenumbraScene",
+    "PenumbraSelection",
+    "interval_stats",
+    "make_penumbra_scene",
+    "quantize_keys",
+    "run_penumbra_average",
+    "select_dense",
+    "select_penumbra",
+    "select_penumbra_oracle",
+    "select_shadow_topk",
+    "select_tile",
+    "shadow_intervals",
+    "storage_bits_per_key",
+    "tile_uppers",
+    "penumbra_true_scores",
     "MorlResult",
     "Orchestration",
     "dead_group_prob",
