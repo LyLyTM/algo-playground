@@ -2518,6 +2518,30 @@ sss_sinkhorn(p, batch=50, eta=0.2, max_steps=2000).history[-1][1]  # lỗi biên
 Giới hạn: không tái lập thuật toán SSS chính xác của paper (chỉ abstract công khai), biến thể minibatch ở đây là bản ngây thơ tự dựng để đối chứng — kết quả âm của nó không bác bỏ SSS của tác giả, nó chỉ cho thấy ước lượng tổng cột ngây thơ + f stale không đủ. Chi phí đếm theo evals kernel, chưa tính hằng số vòng lặp Python theo bước. 22 test mới: dạng đóng 1x1, eps lớn P = a·b^T, đối ngẫu = nguyên thủy tại nghiệm, đối ngẫu yếu mọi thế, bất biến dịch chi phí/hoán vị hàng, block=m trùng một vòng full, biên cột khớp tuyệt đối từng bước + tổng cột duy trì khớp tính lại, đối ngẫu đơn điệu, kế toán evals ba biến thể, cyclic thắng full và random, ước lượng không chệch đều/theo khối lượng, bỏ importance phân kỳ, eta=1 dao động. Tổng 1.208 test pass (1.186 unittest + 22 pytest-style).
 
 
+## v0.76.0 — Học Best-of-k từ một bit: offset prompt giết tín hiệu một-bit, hai-bit chỉ mất tỉ lệ hòa (mô phỏng arXiv:2612.26595)
+
+Paper "Alignment Modulo Prompt Baselines" (nộp 2026-12-16) chỉ ra Best-of-k chỉ cần chất lượng tương đối trong cùng prompt nên bất biến offset điểm theo prompt; ghép response có nhãn 1 bit với mẫu không nhãn từ policy tham chiếu đóng băng, xáo trộn thứ tự — reward khác nhau thì biết response tốt hơn, hòa thì như đồng xu công bằng không cờ báo; học selector score-difference logistic, chọn Copeland round-robin giới hạn slate k0≤k chống overoptimization. Tác giả báo độ phức tạp mẫu worst-case tăng từ Õ(d/ε) (hai nhãn/prompt) lên Θ̃(d/ε²) (một bit). Bản mô phỏng dựng bài toán Gaussian có oracle dạng đóng, không tái lập thuật toán chính xác của paper: prompt offset c~N(0,sigma_c²), response x~N(0,I_d), reward r=w·x+c, bit y=1[r>0], selector theta·x chọn argmax trong k mẫu nên chất lượng tương đối E[w·x_chọn]=cos(theta,w)·E[max k N(0,1)] — offset triệt tiêu đúng như paper nói. Năm bộ học cùng ngân sách prompt: real_pair (hai nhãn reward thật, hồi quy hiệu), two_bit (hai bit, chỉ giữ cặp khác bit), one_bit (một bit ghép mẫu không nhãn, bit tuyên bố thắng), tie_coin (hai bit nhưng hòa thành đồng xu không cờ), absolute (logistic tuyệt đối y~theta·x+b ngây thơ).
+
+```python
+from algo_playground.best_of_k import make_scene, evaluate, expected_max_normal, tie_probability
+scene = make_scene(sigma_c=3.0)
+expected_max_normal(16)          # 1.7660 — trần chất lượng Best-of-16
+tie_probability(3.0)             # 0.8564 — 85,6% cặp hai bit hòa
+evaluate(scene, 1600, "one_bit") # shortfall ~0,110 so oracle
+evaluate(scene, 1600, "two_bit") # shortfall ~0,011
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_best_of_k.py`, ~53 giây)
+
+- **Offset prompt là toàn bộ câu chuyện**: n=2000, shortfall BoK k=16 theo sigma_c=0/1/3/10 là two_bit 0,0033/0,0026/0,0120/0,0279 so one_bit 0,0078/0,0181/0,0779/0,6259 và tie_coin 0,0072/0,0103/0,0456/1,0321. Hai-bit không bao giờ nhận nhãn preference sai (cặp khác bit thì thứ tự w·x suy ra chính xác bất kể offset — test kiểm chứng từng cặp), nó chỉ trả giá bằng tỉ lệ hòa dạng đóng P(hòa)=1-arccos(rho)/pi với rho=sigma_c²/(1+sigma_c²): 50% ở sigma_c=0, 85,6% ở 3, 95,5% ở 10. Một-bit và tie-coin thì nhãn tuyên bố thắng bị offset làm nhiễu thật sự, tín hiệu sụp khi sigma_c lớn — đúng tinh thần chi phí ε^-2 của paper: thông tin mỗi prompt teo theo độ lớn baseline chưa biết.
+- **Kết quả âm: logistic tuyệt đối ngây thơ thắng one-bit ở mọi sigma_c** (0,0000/0,0034/0,0191/0,3795). Trong đồ chơi Gaussian, P(y=1|x)=Phi(w·x/sqrt(1+sigma_c²)) là probit cùng hướng w nên bỏ qua cấu trúc prompt chỉ mất hệ số thang, không mất hướng; ghép cặp một-bit chỉ thắng tie_coin ở sigma_c=10 (0,626 so 1,032). Bài học: lợi thế của xây dựng modulo-baseline cần baseline tương quan với đặc trưng prompt/response hoặc reward phi tuyến mới lộ — đồ chơi tuyến tính Gaussian là trường hợp absolute không bị phạt, và ghi rõ vậy thay vì chọn setup cho one-bit thắng.
+- **Độ phức tạp mẫu**: sigma_c=3, shortfall n=100/400/1600/6400 là two_bit 0,176/0,047/0,011/0,003 (giảm ~4x mỗi lần n gấp 4, tức ~1/n như kỳ vọng shortfall tỉ lệ góc²), one_bit 1,189/0,488/0,110/0,034 — cùng độ dốc nhưng hằng số tệ hơn ~10x ở n lớn và tệ hơn nhiều ở n nhỏ (cos chỉ ~0,33 ở n=100). real_pair không nhiễu reward khôi phục hướng chính xác tuyệt đối (hiệu reward triệt tiêu offset và bằng w·hiệu x) — trần thông tin của hai nhãn thật.
+- **Chiều và nhiễu nhãn**: d=2/8/32 tại n=1600, one_bit shortfall 0,013/0,110/0,414 so two_bit 0,004/0,011/0,081 — chi phí chiều đánh one-bit nặng hơn. Lật bit 10% làm two_bit tệ 5,3x (0,011->0,060, nhãn preference sai phá tính chính xác tuyệt đối) nhưng one_bit lại hơi tốt lên (0,110->0,091, nhiễu đóng vai co rút); lật 30% mọi phương pháp sụp (two_bit 0,284, one_bit 0,669).
+- **Overoptimization và Copeland**: selector thừa cân beta đặc trưng hack (chất lượng thật phạt quadratically khi u·x>1): beta=2 chất lượng k=4/16/64/256 là 0,311/0,455/0,277/-0,003 — Best-of-k quay đầu âm khi k lớn, trong khi beta=0 tăng đơn điệu 1,007->2,801 gần trần dạng đóng. Copeland round-robin lấy mẫu từng cặp cứu một phần ở k=256 (-0,079 argmax -> 0,033) nhờ nhiễu so sánh hồi quy cực trị, nhưng giới hạn slate k0=8/4 không giúp nhất quán (-0,037/-0,020) vì slate lọc bằng chính điểm đã hack — slate chỉ giới hạn được thứ selector chưa xếp hạng cao, không sửa được xếp hạng sai ở đỉnh.
+
+Giới hạn: đồ chơi tuyến tính Gaussian, không tái lập thuật toán/độ phức tạp chính xác của paper; xây dựng one_bit ở đây là bản đơn giản hóa (bit tuyên bố thắng mẫu không nhãn) nên kết quả âm so absolute là về đồ chơi này, không bác bỏ paper. 26 test mới: E[max] dạng đóng/giá trị biết/đơn điệu lõm, tỉ lệ hòa dạng đóng đối chiếu Monte Carlo, chất lượng BoK dạng đóng đối chiếu MC + trực giao=0, bất biến offset, real_pair chính xác/nhiễu, nhãn two_bit không bao giờ sai + đếm cặp khớp tỉ lệ hòa, offset khổng lồ giết one_bit không giết two_bit, lật nhãn, Copeland tôn slate/cường tín hiệu=argmax, overoptimization quay đầu theo k, pass-rate oracle>ngẫu nhiên=0,5. Tổng 1.234 test pass (1.212 unittest + 22 pytest-style).
+
+
 ## Giấy phép
 
 MIT — xem [LICENSE](LICENSE).

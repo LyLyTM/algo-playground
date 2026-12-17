@@ -844,9 +844,40 @@ from .sinkhorn_sss import (
     sss_sinkhorn,
 )
 
-__version__ = "0.75.0"
+from .best_of_k import (
+    METHODS as BEST_OF_K_METHODS,
+    Scene as BestOfKScene,
+    argmax_pick,
+    bok_pass_rate_mc,
+    bok_quality,
+    bok_shortfall,
+    copeland_pick,
+    deploy_quality,
+    evaluate as evaluate_best_of_k,
+    expected_max_normal,
+    hack_quality,
+    learn as learn_best_of_k,
+    make_scene as make_best_of_k_scene,
+    tie_probability,
+)
+
+__version__ = "0.76.0"
 
 __all__ = [
+    "BEST_OF_K_METHODS",
+    "BestOfKScene",
+    "argmax_pick",
+    "bok_pass_rate_mc",
+    "bok_quality",
+    "bok_shortfall",
+    "copeland_pick",
+    "deploy_quality",
+    "evaluate_best_of_k",
+    "expected_max_normal",
+    "hack_quality",
+    "learn_best_of_k",
+    "make_best_of_k_scene",
+    "tie_probability",
     "SinkhornProblem",
     "SinkhornResult",
     "block_sinkhorn",
