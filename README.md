@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.91.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.623-2ea44f)
+![version](https://img.shields.io/badge/version-0.92.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.648-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **91 phiên bản** (v0.1.0 → v0.91.0), **84 module**, **1.623 test**, **90 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **92 phiên bản** (v0.1.0 → v0.92.0), **85 module**, **1.648 test**, **91 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 91 versions, 84 modules, 1,623 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 92 versions, 85 modules, 1,648 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.601 test unittest)
+# Chạy toàn bộ test (1.626 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -51,6 +51,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`delta_memory.py`](algo_playground/delta_memory.py) | Bộ nhớ liên kết kích thước cố định, xóa chọn lọc |
 | [`tally.py`](algo_playground/tally.py) | Heavy-hitter cho streaming attention với bảo đảm giữ fact |
 | [`hybrid_commit.py`](algo_playground/hybrid_commit.py) | Compute-Commit-Retrieve: đáp án sống ở recurrent hay KV |
+| [`astral_cache.py`](algo_playground/astral_cache.py) | Semantic cache Shapley: bằng chứng tập thể lật top-1, nhân bản/bloc tương quan đếm trùng, admission học chéo entry (mô phỏng arXiv:2612.26411) |
 
 ### Đồ thị và rừng động
 
@@ -195,11 +196,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.90.0 | Bandit tổ hợp: hai coverage trùng mọi tập khả thi |S|<=k nhưng marginal item thứ k+1 là 2, 1 hoặc 0 — lượng không khả thi không nhận diện được từ một lần chơi khả thi; estimator lượng tuyến tính khả thi với q đều trên 220 tập phình moment bậc hai đúng 220 lần so q tối ưu; plug-in UCB theo item (n tham số) regret T=8000 là 58–105 so EXP3 trên 220 tập 1.415–2.801 và full-info Hedge 208; commit sụp tuyến tính khi đổi pha đối kháng (1.200) còn plug-in thích ứng (37); khám phá epsilon t^-1/3 cho alpha-regret dốc log-log 0,668 nhưng alpha'-regret với alpha' nhỏ hơn bị chặn rồi âm |
 
 | v0.91.0 | Stochastic matching: ngân sách truy vấn mỗi đỉnh Theta(1/p) — sao dạng đóng b cho 95% có b·p→ln 20, b cố định sụp 0,875→0,030 khi p 0,5→0,01; hợp r matching mẫu trên K8/K12 cho tỉ lệ sụp theo tích r·p (rp=1,6: 0,72–0,77 mọi p) nhưng bậc thực dùng xa dưới r (r=60 bậc 2,6 ở instance cầu) và thua greedy theo điểm trên instance ngẫu nhiên; cạnh cầu nặng p=0,05 bị top-p lẫn top-w·p bỏ sót (trần 0,803) trong khi hợp mẫu bắt dần 0,73→0,99 và tập tối ưu ngân sách 1 chứa cầu (0,924) mà greedy marginal oracle bỏ sót; đều hóa/hoán vị p_hat làm tỉ lệ sụp 0,80→0,41/0,35 còn phóng đại p vô hại |
+| v0.92.0 | AstralCache Shapley semantic cache: bằng chứng tập thể lật top-1 (0,620→0,718 chính xác) nhưng nhân bản/bloc tương quan đếm trùng sụp xuống dưới top-1 (0,930→0,700), max-Shapley chỉ trì hoãn điểm lật; admission học chéo entry cứu entry mới (tái sử dụng đúng 0,000→0,667 ở lỗi ≤5%) nhưng ngưỡng cố định sau dịch chuyển độ tin cậy nhóm cho lỗi thực 17,1% (mô phỏng arXiv:2612.26411) |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>91 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>92 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -294,6 +296,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.89.0 | [Micro-saccadic forensics: probing độ cong chuyển giao, khung tĩnh sụp (mô phỏng arXiv:2612.26024)](docs/GHI-CHU-CHI-TIET.md#v0890--micro-saccadic-forensics-probing-độ-cong-chuyển-giao-khung-tĩnh-sụp-mô-phỏng-arxiv261226024) |
 | v0.90.0 | [Bandit tổ hợp: tuyến tính hóa khả thi, lượng không khả thi không nhận diện được (mô phỏng arXiv:2612.26992)](docs/GHI-CHU-CHI-TIET.md#v0900--bandit-tổ-hợp-tuyến-tính-hóa-khả-thi-lượng-không-khả-thi-không-nhận-diện-được-mô-phỏng-arxiv261226992) |
 | v0.91.0 | [Stochastic matching: ngân sách truy vấn Theta(1/p), hợp matching mẫu sụp theo r·p (mô phỏng arXiv:2612.26918)](docs/GHI-CHU-CHI-TIET.md#v0910--stochastic-matching-ngân-sách-truy-vấn-theta1p-hợp-matching-mẫu-sụp-theo-rp-mô-phỏng-arxiv261226918) |
+| v0.92.0 | [AstralCache: Shapley semantic cache, bằng chứng tập thể và admission học chéo entry (mô phỏng arXiv:2612.26411)](docs/GHI-CHU-CHI-TIET.md#v0920--astralcache-shapley-semantic-cache-bằng-chứng-tập-thể-và-admission-học-chéo-entry-mô-phỏng-arxiv261226411) |
 
 </details>
 
