@@ -459,6 +459,16 @@ from .adapt_m import (
     var_only_prior,
 )
 
+from .dp_prefix import (
+    PrefixStats,
+    admission_probability,
+    attacker_advantage,
+    attacker_probe_probability,
+    laplace,
+    make_stream,
+    simulate as simulate_prefix_cache,
+    threshold_for,
+)
 from .multicut import (
     MulticutScene,
     agglomerative,
@@ -472,7 +482,7 @@ from .multicut import (
     threshold_cc,
 )
 
-__version__ = "0.55.0"
+__version__ = "0.56.0"
 
 __all__ = [
     "PenumbraScene",
@@ -835,4 +845,12 @@ __all__ = [
     "n_clusters",
     "pairwise_prf",
     "threshold_cc",
+    "PrefixStats",
+    "admission_probability",
+    "attacker_advantage",
+    "attacker_probe_probability",
+    "laplace",
+    "make_stream",
+    "simulate_prefix_cache",
+    "threshold_for",
 ]
