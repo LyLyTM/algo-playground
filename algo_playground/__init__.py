@@ -634,9 +634,44 @@ from .walk_escape import (
     source_marginal,
 )
 
-__version__ = "0.64.0"
+from .conformal_leakage import (
+    Example as ConformalExample,
+    MondrianReport,
+    Report as ConformalReport,
+    add_fresh,
+    conformal_quantile,
+    corrected_quantile,
+    coverage_floor,
+    evaluate as evaluate_conformal,
+    expected_coverage_clean,
+    make_calibration,
+    make_example as make_conformal_example,
+    membership_filter,
+    mondrian_evaluate,
+    oracle_filter,
+    power_model_coverage,
+    prediction_set,
+)
+
+__version__ = "0.65.0"
 
 __all__ = [
+    "ConformalExample",
+    "ConformalReport",
+    "MondrianReport",
+    "add_fresh",
+    "conformal_quantile",
+    "corrected_quantile",
+    "coverage_floor",
+    "evaluate_conformal",
+    "expected_coverage_clean",
+    "make_calibration",
+    "make_conformal_example",
+    "membership_filter",
+    "mondrian_evaluate",
+    "oracle_filter",
+    "power_model_coverage",
+    "prediction_set",
     "InsertionResult",
     "apply_insertions",
     "brute_force_escape",
