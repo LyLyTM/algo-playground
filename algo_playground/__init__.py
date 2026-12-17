@@ -149,6 +149,16 @@ from .incremental import (
     optimal_checkpoint_interval,
     stale_edit_error,
 )
+from .expert_cache import (
+    CacheStats,
+    batch_trace,
+    make_locality_trace,
+    make_loop_trace,
+    make_popularity_trace,
+    required_lookahead,
+    simulate_cache,
+    simulate_prefetch,
+)
 from .moe_routing import (
     BiasRun,
     RouteResult,
@@ -170,9 +180,17 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.36.0"
+__version__ = "0.37.0"
 
 __all__ = [
+    "CacheStats",
+    "batch_trace",
+    "make_locality_trace",
+    "make_loop_trace",
+    "make_popularity_trace",
+    "required_lookahead",
+    "simulate_cache",
+    "simulate_prefetch",
     "BiasRun",
     "RouteResult",
     "TokenBatch",
