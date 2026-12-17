@@ -379,9 +379,38 @@ from .audited_discovery import (
     winners_curse,
 )
 
-__version__ = "0.50.0"
+from .morl import (
+    Orchestration,
+    Result as MorlResult,
+    dead_group_prob,
+    expected_signal,
+    group_advantages,
+    lone_success_advantage,
+    make_allocator,
+    make_pool,
+    oracle_dp,
+    oracle_signal_expected,
+    run_average as run_morl_average,
+    simulate as simulate_morl,
+    success_prob,
+)
+
+__version__ = "0.51.0"
 
 __all__ = [
+    "MorlResult",
+    "Orchestration",
+    "dead_group_prob",
+    "expected_signal",
+    "group_advantages",
+    "lone_success_advantage",
+    "make_allocator",
+    "make_pool",
+    "oracle_dp",
+    "oracle_signal_expected",
+    "run_morl_average",
+    "simulate_morl",
+    "success_prob",
     "AuditReport",
     "AuditScene",
     "bh_reject",
