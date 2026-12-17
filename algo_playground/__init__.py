@@ -715,6 +715,19 @@ from .resource_estimate import (
     track_program,
 )
 
+from .flex_decoding import (
+    FlexProblem,
+    average_metrics as flex_average_metrics,
+    best_alpha as flex_best_alpha,
+    exact_metrics as flex_exact_metrics,
+    flex_logits,
+    make_problem as make_flex_problem,
+    make_problems as make_flex_problems,
+    sequential_shift,
+    simulate_retained as flex_simulate_retained,
+    temperature_for_unique as flex_temperature_for_unique,
+)
+
 from .range2d import (
     BruteForce2D,
     CompressedBIT2D,
@@ -729,9 +742,19 @@ from .range2d import (
     online_rectangle_queries,
 )
 
-__version__ = "0.69.0"
+__version__ = "0.70.0"
 
 __all__ = [
+    "FlexProblem",
+    "flex_average_metrics",
+    "flex_best_alpha",
+    "flex_exact_metrics",
+    "flex_logits",
+    "make_flex_problem",
+    "make_flex_problems",
+    "sequential_shift",
+    "flex_simulate_retained",
+    "flex_temperature_for_unique",
     "BruteForce2D",
     "CompressedBIT2D",
     "Fenwick2D",

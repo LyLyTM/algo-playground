@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
 ![version](https://img.shields.io/badge/version-0.69.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.071-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.094-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **69 phiên bản** (v0.1.0 → v0.69.0), **63 module**, **1.071 test**, **69 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **70 phiên bản** (v0.1.0 → v0.70.0), **64 module**, **1.094 test**, **70 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 69 versions, 63 modules, 1,071 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 70 versions, 64 modules, 1,094 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.049 test unittest)
+# Chạy toàn bộ test (1.072 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -135,6 +135,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`delay_cliff.py`](algo_playground/delay_cliff.py) | Vách trễ điều khiển liên tục và Smith predictor |
 | [`light_cone.py`](algo_playground/light_cone.py) | Light-Cone Monte Carlo: chỉnh sửa cục bộ song song |
 | [`resource_estimate.py`](algo_playground/resource_estimate.py) | Ước lượng tài nguyên lượng tử ba mức estimate, analyze, track |
+| [`flex_decoding.py`](algo_playground/flex_decoding.py) | Ngoại suy logits thất bại FLEx: independent vs sequential, hệ số có dấu |
 
 ## Phát hiện nổi bật
 
@@ -151,11 +152,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.65.0 | Lộ dữ liệu hiệu chuẩn conformal làm coverage sụp từ 0,893 xuống 0,573 |
 | v0.68.0 | Ước lượng tài nguyên lượng tử bỏ qua ngân sách ancilla lạc quan tới 2,3 lần |
 | v0.69.0 | Prefix sum query O(1) thua Fenwick ngay cả khi 99% workload là query |
+| v0.70.0 | Ngoại suy logits thất bại thắng nhờ hướng dịch chuyển, không nhờ đa dạng; dấu tối ưu lật theo tỉ lệ tránh-lặp/neo-họ |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>69 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>70 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -228,6 +230,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.67.0 | [Lấy mẫu trong không gian trọng số: biên khớp nhiệt độ, phân phối chung thì không (mô phỏng arXiv:2612.27227)](docs/GHI-CHU-CHI-TIET.md#v0670--lấy-mẫu-trong-không-gian-trọng-số-biên-khớp-nhiệt-độ-phân-phối-chung-thì-không-mô-phỏng-arxiv261227227) |
 | v0.68.0 | [Ước lượng tài nguyên lượng tử ba mức estimate/analyze/track (mô phỏng PennyLane 2.0)](docs/GHI-CHU-CHI-TIET.md#v0680--ước-lượng-tài-nguyên-lượng-tử-ba-mức-estimateanalyzetrack-mô-phỏng-pennylane-20) |
 | v0.69.0 | [Tổng hình chữ nhật 2D: sáu cấu trúc, sáu giả định](docs/GHI-CHU-CHI-TIET.md#v0690--tổng-hình-chữ-nhật-2d-sáu-cấu-trúc-sáu-giả-định) |
+| v0.70.0 | [Ngoại suy logits thất bại FLEx: dấu tối ưu lật theo tỉ lệ tránh-lặp/neo-họ (mô phỏng arXiv:2612.21487)](docs/GHI-CHU-CHI-TIET.md#v0700--ngoại-suy-logits-thất-bại-flex-dấu-tối-ưu-lật-theo-tỉ-lệ-tránh-lặpneo-họ-mô-phỏng-arxiv261221487) |
 
 </details>
 
