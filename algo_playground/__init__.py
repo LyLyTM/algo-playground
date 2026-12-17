@@ -25,6 +25,19 @@ from .capstan import (
     slip_acceleration,
     wraps_for_ratio,
 )
+from .false_merge import (
+    ConsistencyStore,
+    Mention,
+    NamedOnlyStore,
+    PhraseStore,
+    ProvenanceStore,
+    RecencyStore,
+    SpeakerStore,
+    World as SpeakerWorld,
+    coincidence_probability,
+    evaluate as evaluate_false_merge,
+    nested_false_merge_probability,
+)
 from .btree import BTreeMap
 from .euler_tour_tree import ComponentAggregate, EulerTourTree
 from .dynamic_connectivity import RollbackDSU, solve_offline
