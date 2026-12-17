@@ -177,6 +177,14 @@ from .hotswap import (
     make_token_field,
     simulate_pruning,
 )
+from .tally import (
+    FactStream,
+    SlotReport,
+    WeightedMG,
+    guaranteed_horizon,
+    make_fact_stream,
+    simulate_slots,
+)
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
@@ -188,9 +196,15 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.38.0"
+__version__ = "0.39.0"
 
 __all__ = [
+    "FactStream",
+    "SlotReport",
+    "WeightedMG",
+    "guaranteed_horizon",
+    "make_fact_stream",
+    "simulate_slots",
     "PruningReport",
     "TokenField",
     "budget_for_cost",
