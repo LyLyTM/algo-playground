@@ -41,6 +41,7 @@ from .graph import (
 )
 from .probabilistic import BloomFilter, CountSketch, HyperLogLog
 from .fm_index import FMIndex, bwt_inverse, bwt_transform
+from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
 from .string_search import (
@@ -51,7 +52,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.22.0"
+__version__ = "0.23.0"
 
 __all__ = [
     "ARCCache",
@@ -105,6 +106,7 @@ __all__ = [
     "simulate",
     "SortStats",
     "FMIndex",
+    "RIndex",
     "SuffixArray",
     "SuffixAutomaton",
     "bwt_inverse",
