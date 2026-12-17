@@ -55,6 +55,27 @@ from .csd_quant import (
     to_csd,
 )
 from .multi_agent_echo import Decision, Fact, aggregate, collision_rate, fingerprint, simulate_hidden_profile
+from .speculative import (
+    GreedyStats,
+    RoundResult,
+    SamplingStats,
+    acceptance_rate,
+    entropy,
+    expected_tokens_per_round,
+    make_markov,
+    make_noisy_context_model,
+    normalized_entropy,
+    perturb_distribution,
+    random_distribution,
+    residual_distribution,
+    simulate_greedy,
+    simulate_greedy_fn,
+    simulate_sampling_iid,
+    speculative_output_distribution,
+    speculative_round_iid,
+    speedup,
+    tv_distance,
+)
 from .fm_index import FMIndex, bwt_inverse, bwt_transform
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
@@ -67,7 +88,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.27.0"
+__version__ = "0.28.0"
 
 __all__ = [
     "ARCCache",
@@ -153,5 +174,24 @@ __all__ = [
     "kmp_search",
     "naive_search",
     "rabin_karp_search",
+    "GreedyStats",
+    "RoundResult",
+    "SamplingStats",
+    "acceptance_rate",
+    "entropy",
+    "expected_tokens_per_round",
+    "make_markov",
+    "make_noisy_context_model",
+    "normalized_entropy",
+    "perturb_distribution",
+    "random_distribution",
+    "residual_distribution",
+    "simulate_greedy",
+    "simulate_greedy_fn",
+    "simulate_sampling_iid",
+    "speculative_output_distribution",
+    "speculative_round_iid",
+    "speedup",
+    "tv_distance",
     "__version__",
 ]
