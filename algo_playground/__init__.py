@@ -612,9 +612,50 @@ from .orthogonal_loop import (
     target_reaching,
 )
 
-__version__ = "0.63.0"
+from .walk_escape import (
+    InsertionResult,
+    apply_insertions,
+    brute_force_escape,
+    brute_force_hitting,
+    brute_force_ppr,
+    candidate_edges,
+    conductance,
+    degree_insertions,
+    escape_probability,
+    greedy_escape,
+    greedy_hitting,
+    greedy_ppr,
+    hitting_score,
+    hitting_times,
+    make_sbm,
+    node_escape,
+    ppr_escape_mass,
+    random_insertions,
+    source_marginal,
+)
+
+__version__ = "0.64.0"
 
 __all__ = [
+    "InsertionResult",
+    "apply_insertions",
+    "brute_force_escape",
+    "brute_force_hitting",
+    "brute_force_ppr",
+    "candidate_edges",
+    "conductance",
+    "degree_insertions",
+    "escape_probability",
+    "greedy_escape",
+    "greedy_hitting",
+    "greedy_ppr",
+    "hitting_score",
+    "hitting_times",
+    "make_sbm",
+    "node_escape",
+    "ppr_escape_mass",
+    "random_insertions",
+    "source_marginal",
     "LoopTrace",
     "apply_loop_update",
     "loop_cosine",
