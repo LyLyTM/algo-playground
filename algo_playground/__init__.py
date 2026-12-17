@@ -742,9 +742,40 @@ from .range2d import (
     online_rectangle_queries,
 )
 
-__version__ = "0.70.0"
+from .dinkelbach import (
+    DinkelbachRoot,
+    FixedThreshold,
+    PilotThreshold,
+    PluginRoot,
+    ScoreDist,
+    beta_mixture_dist,
+    best_threshold_grid,
+    dinkelbach_root,
+    h_value as dinkelbach_h,
+    hindsight_best,
+    point_dist,
+    realized_f1,
+    run_stream as run_score_stream,
+    threshold_stats,
+)
+
+__version__ = "0.71.0"
 
 __all__ = [
+    "DinkelbachRoot",
+    "FixedThreshold",
+    "PilotThreshold",
+    "PluginRoot",
+    "ScoreDist",
+    "beta_mixture_dist",
+    "best_threshold_grid",
+    "dinkelbach_root",
+    "dinkelbach_h",
+    "hindsight_best",
+    "point_dist",
+    "realized_f1",
+    "run_score_stream",
+    "threshold_stats",
     "FlexProblem",
     "flex_average_metrics",
     "flex_best_alpha",
