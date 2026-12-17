@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.72.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.114-2ea44f)
+![version](https://img.shields.io/badge/version-0.73.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.166-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **72 phiên bản** (v0.1.0 → v0.72.0), **66 module**, **1.137 test**, **72 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **73 phiên bản** (v0.1.0 → v0.73.0), **67 module**, **1.166 test**, **73 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 72 versions, 66 modules, 1,137 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 73 versions, 67 modules, 1,166 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.092 test unittest)
+# Chạy toàn bộ test (1.144 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -138,6 +138,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`flex_decoding.py`](algo_playground/flex_decoding.py) | Ngoại suy logits thất bại FLEx: independent vs sequential, hệ số có dấu |
 | [`dinkelbach.py`](algo_playground/dinkelbach.py) | Gốc Dinkelbach trực tuyến cho F1/Jaccard: ngưỡng tối ưu = F1*/2, hệ số bước theo độ cong |
 | [`learned_rotation.py`](algo_playground/learned_rotation.py) | Cơ sở trực giao học được cho nén activation: PCA là yên ngựa của mục tiêu logits |
+| [`coupled_decay.py`](algo_playground/coupled_decay.py) | Coupled weight decay trong Adam: tham số im lặng suy giảm theo lr, không theo lambda |
 
 ## Phát hiện nổi bật
 
@@ -157,11 +158,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.70.0 | Ngoại suy logits thất bại thắng nhờ hướng dịch chuyển, không nhờ đa dạng; dấu tối ưu lật theo tỉ lệ tránh-lặp/neo-họ |
 | v0.71.0 | Ngưỡng F1 trực tuyến: gốc Dinkelbach O(1) bộ nhớ ngang oracle, nhưng hệ số bước phải ~1/(pred+pi); pilot 500 đóng băng thua cả ngưỡng 0,5 |
 | v0.72.0 | Nén activation 11,6x: cơ sở học được thắng identity 18,6 lần về méo logits, nhưng PCA là điểm dừng yên ngựa — học từ PCA kẹt cứng |
+| v0.73.0 | Coupled weight decay: giảm lambda 100.000 lần không cứu được tham số im lặng (half-life 584 bước không đổi); AdamW cùng lambda=0,01 half-life 69.315 bước |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>72 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>73 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -237,6 +239,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.70.0 | [Ngoại suy logits thất bại FLEx: dấu tối ưu lật theo tỉ lệ tránh-lặp/neo-họ (mô phỏng arXiv:2612.21487)](docs/GHI-CHU-CHI-TIET.md#v0700--ngoại-suy-logits-thất-bại-flex-dấu-tối-ưu-lật-theo-tỉ-lệ-tránh-lặpneo-họ-mô-phỏng-arxiv261221487) |
 | v0.71.0 | [Gốc Dinkelbach trực tuyến cho F1/Jaccard: hệ số bước phải khớp độ cong (mô phỏng arXiv:2612.26310)](docs/GHI-CHU-CHI-TIET.md#v0710--gốc-dinkelbach-trực-tuyến-cho-f1jaccard-hệ-số-bước-phải-khớp-độ-cong-mô-phỏng-arxiv261226310) |
 | v0.72.0 | [Cơ sở trực giao học được cho nén activation: PCA là yên ngựa (mô phỏng arXiv:2612.25732)](docs/GHI-CHU-CHI-TIET.md#v0720--cơ-sở-trực-giao-học-được-cho-nén-activation-pca-là-yên-ngựa-mô-phỏng-arxiv261225732) |
+| v0.73.0 | [Coupled weight decay trong Adam làm quên catastrophic (mô phỏng arXiv:2612.24452)](docs/GHI-CHU-CHI-TIET.md#v0730--coupled-weight-decay-trong-adam-làm-quên-catastrophic-mô-phỏng-arxiv261224452) |
 
 </details>
 

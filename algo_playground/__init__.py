@@ -785,9 +785,48 @@ from .learned_rotation import (
     shifted_scene as shifted_rotation_scene,
 )
 
-__version__ = "0.72.0"
+from .coupled_decay import (
+    Adam,
+    AdamState,
+    ContinualResult,
+    ContinualScene,
+    accuracy as classifier_accuracy,
+    adamw_closed_form,
+    adamw_half_life,
+    continual_experiment,
+    coupled_step_first,
+    half_life,
+    make_scene as make_continual_scene,
+    mean_row_norm,
+    noisy_drift_approx,
+    quadratic_coupled_equilibrium,
+    simulate_noisy_silent,
+    simulate_quadratic,
+    simulate_silent,
+    train_classifier,
+)
+
+__version__ = "0.73.0"
 
 __all__ = [
+    "Adam",
+    "AdamState",
+    "ContinualResult",
+    "ContinualScene",
+    "classifier_accuracy",
+    "adamw_closed_form",
+    "adamw_half_life",
+    "continual_experiment",
+    "coupled_step_first",
+    "half_life",
+    "make_continual_scene",
+    "mean_row_norm",
+    "noisy_drift_approx",
+    "quadratic_coupled_equilibrium",
+    "simulate_noisy_silent",
+    "simulate_quadratic",
+    "simulate_silent",
+    "train_classifier",
     "RotationScene",
     "allocate_bits",
     "rotation_analytic_distortion",
