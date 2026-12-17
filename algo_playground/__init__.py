@@ -597,9 +597,36 @@ from .focused_masking import (
     type_only_prior as type_only_mask_prior,
 )
 
-__version__ = "0.62.0"
+from .orthogonal_loop import (
+    LoopTrace,
+    apply_update as apply_loop_update,
+    cosine as loop_cosine,
+    novelty_task,
+    orthogonal_component,
+    orthonormal_basis,
+    parallel_component,
+    quadratic_descent,
+    random_block_loops,
+    retained_fraction,
+    run_loops,
+    target_reaching,
+)
+
+__version__ = "0.63.0"
 
 __all__ = [
+    "LoopTrace",
+    "apply_loop_update",
+    "loop_cosine",
+    "novelty_task",
+    "orthogonal_component",
+    "orthonormal_basis",
+    "parallel_component",
+    "quadratic_descent",
+    "random_block_loops",
+    "retained_fraction",
+    "run_loops",
+    "target_reaching",
     "MaskPopulation",
     "allocate_clip_lose",
     "allocate_mask_oracle",
