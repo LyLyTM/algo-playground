@@ -40,6 +40,7 @@ from .graph import (
     zero_one_bfs,
 )
 from .probabilistic import BloomFilter, CountSketch, HyperLogLog
+from .fm_index import FMIndex, bwt_inverse, bwt_transform
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
 from .string_search import (
@@ -50,7 +51,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.21.0"
+__version__ = "0.22.0"
 
 __all__ = [
     "ARCCache",
@@ -103,8 +104,11 @@ __all__ = [
     "WindowTinyLFUCache",
     "simulate",
     "SortStats",
+    "FMIndex",
     "SuffixArray",
     "SuffixAutomaton",
+    "bwt_inverse",
+    "bwt_transform",
     "introsort",
     "radix_sort_int",
     "timsort_lite",
