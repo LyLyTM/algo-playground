@@ -715,9 +715,34 @@ from .resource_estimate import (
     track_program,
 )
 
-__version__ = "0.68.0"
+from .range2d import (
+    BruteForce2D,
+    CompressedBIT2D,
+    Fenwick2D,
+    PrefixSum2D,
+    QuadTree2D,
+    SqrtDecomp2D,
+    cdq_rectangle_queries,
+    make_clustered_points,
+    make_random_ops,
+    make_uniform_points,
+    online_rectangle_queries,
+)
+
+__version__ = "0.69.0"
 
 __all__ = [
+    "BruteForce2D",
+    "CompressedBIT2D",
+    "Fenwick2D",
+    "PrefixSum2D",
+    "QuadTree2D",
+    "SqrtDecomp2D",
+    "cdq_rectangle_queries",
+    "make_clustered_points",
+    "make_random_ops",
+    "make_uniform_points",
+    "online_rectangle_queries",
     "QCall",
     "QChoice",
     "QGates",

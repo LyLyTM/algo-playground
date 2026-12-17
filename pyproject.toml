@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "algo-playground"
-version = "0.68.0"
+version = "0.69.0"
 description = "Thuật toán viết lại từ đầu kèm test và benchmark tái lập được"
 readme = "README.md"
 license = { text = "MIT" }
