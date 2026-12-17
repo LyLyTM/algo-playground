@@ -666,9 +666,52 @@ from .delay_cliff import (
     step_state,
 )
 
-__version__ = "0.66.0"
+from .weight_sampling import (
+    Model as ToyLM,
+    best_temperature,
+    cycle_length,
+    flip_probability,
+    gaussian_top1_exact,
+    greedy_sequence,
+    joint_distribution_token,
+    joint_jsd,
+    jsd,
+    make_model as make_toy_lm,
+    mutual_information,
+    pass_at_k,
+    perturb as perturb_weights,
+    position_marginals,
+    sequence_probability_token,
+    softmax,
+    tensor_rms,
+    token_sequences,
+    top1_distribution_mc,
+    weight_sequences,
+)
+
+__version__ = "0.67.0"
 
 __all__ = [
+    "ToyLM",
+    "best_temperature",
+    "cycle_length",
+    "flip_probability",
+    "gaussian_top1_exact",
+    "greedy_sequence",
+    "joint_distribution_token",
+    "joint_jsd",
+    "jsd",
+    "make_toy_lm",
+    "mutual_information",
+    "pass_at_k",
+    "perturb_weights",
+    "position_marginals",
+    "sequence_probability_token",
+    "softmax",
+    "tensor_rms",
+    "token_sequences",
+    "top1_distribution_mc",
+    "weight_sequences",
     "DelayReport",
     "dare_residual",
     "integrator_k_max",
