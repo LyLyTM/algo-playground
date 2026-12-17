@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.93.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.675-2ea44f)
+![version](https://img.shields.io/badge/version-0.94.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.702-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **93 phiên bản** (v0.1.0 → v0.93.0), **86 module**, **1.675 test**, **92 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **94 phiên bản** (v0.1.0 → v0.94.0), **87 module**, **1.702 test**, **93 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 93 versions, 86 modules, 1,675 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 94 versions, 87 modules, 1,702 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.653 test unittest)
+# Chạy toàn bộ test (1.680 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -158,6 +158,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`rebase_routing.py`](algo_playground/rebase_routing.py) | Rebase exact route reuse: bound Cauchy theo reference, pool reference retire bằng tam giác, lookahead lãng phí |
 | [`counterfactual_influence.py`](algo_playground/counterfactual_influence.py) | Circuit influence routing: JSD biên mù trước cặp XOR, paired flip thấy, probe plug-in chệch dương |
 | [`pl_gd_rates.py`](algo_playground/pl_gd_rates.py) | Hệ số co worst-case GD dưới PL: bước tối ưu strongly convex nằm trong regime giữa chưa bảo đảm chặt, hai biên cùng rate khác sàn nhiễu 11 lần |
+| [`u_calibration.py`](algo_playground/u_calibration.py) | U-calibration: lấy mẫu Dirichlet gần tối ưu mọi proper loss cùng lúc, dự báo xác định sụp tuyến tính ở loss không trơn (mô phỏng arXiv:2612.25866) |
 
 ## Phát hiện nổi bật
 
@@ -199,11 +200,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.91.0 | Stochastic matching: ngân sách truy vấn mỗi đỉnh Theta(1/p) — sao dạng đóng b cho 95% có b·p→ln 20, b cố định sụp 0,875→0,030 khi p 0,5→0,01; hợp r matching mẫu trên K8/K12 cho tỉ lệ sụp theo tích r·p (rp=1,6: 0,72–0,77 mọi p) nhưng bậc thực dùng xa dưới r (r=60 bậc 2,6 ở instance cầu) và thua greedy theo điểm trên instance ngẫu nhiên; cạnh cầu nặng p=0,05 bị top-p lẫn top-w·p bỏ sót (trần 0,803) trong khi hợp mẫu bắt dần 0,73→0,99 và tập tối ưu ngân sách 1 chứa cầu (0,924) mà greedy marginal oracle bỏ sót; đều hóa/hoán vị p_hat làm tỉ lệ sụp 0,80→0,41/0,35 còn phóng đại p vô hại |
 | v0.92.0 | AstralCache Shapley semantic cache: bằng chứng tập thể lật top-1 (0,620→0,718 chính xác) nhưng nhân bản/bloc tương quan đếm trùng sụp xuống dưới top-1 (0,930→0,700), max-Shapley chỉ trì hoãn điểm lật; admission học chéo entry cứu entry mới (tái sử dụng đúng 0,000→0,667 ở lỗi ≤5%) nhưng ngưỡng cố định sau dịch chuyển độ tin cậy nhóm cho lỗi thực 17,1% (mô phỏng arXiv:2612.26411) |
 | v0.93.0 | Confidently Noncompliant: semantic entropy gắn cờ độ lệch tốt khi chỉ mơ hồ (AUROC 0,715) nhưng injection lái worker về đáp án sai duy nhất làm entropy giảm đúng lúc lệch tăng — AUROC 0,249 dưới injection, gộp ba điều kiện 0,332, triệt tiêu qua ngẫu nhiên ở ~15% injection; judge thấy yêu cầu đạt 0,841 nhưng mất yêu cầu bị vi phạm thì 0,504 và bị listing khoe thuyết phục thì 0,141 (chỉ sai hướng); luật OR với entropy dưới ngân sách audit cố định bắt ít hơn judge đơn độc cùng ngân sách (0,249 so 0,311 ở gắn cờ 17,8%) (mô phỏng arXiv:2612.26947) |
+| v0.94.0 | U-calibration: lấy mẫu Dirichlet Dir(N+1) regret worst-case chính xác trong 1,84–2,28 lần minimax riêng từng loss ở cả bốn chế độ (Brier 4,638 so 2,035; log 5,878 so 2,912; 0-1 10,357 so 5,635; pinball ngưỡng 4,207 so 2,252, T=200) trong khi dự báo trung bình xác định thắng loss trơn nhưng sụp tuyến tính ở loss không trơn (0-1 đúng T/4=50, pinball 32) vì argmax xác định luôn trỏ về nhãn vừa trội; đặc trưng hóa L_F Bernstein trùng đúng minimax ở loss không trơn nhưng lỏng hệ số log ở loss trơn (Brier L_F=0,5 hằng số so minimax 2,035); loss tuyến tính 1-p_y không proper nên lấy mẫu không cứu được (38,208 cả hai, ~0,19T) (mô phỏng arXiv:2612.25866) |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>93 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>94 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -300,6 +302,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.91.0 | [Stochastic matching: ngân sách truy vấn Theta(1/p), hợp matching mẫu sụp theo r·p (mô phỏng arXiv:2612.26918)](docs/GHI-CHU-CHI-TIET.md#v0910--stochastic-matching-ngân-sách-truy-vấn-theta1p-hợp-matching-mẫu-sụp-theo-rp-mô-phỏng-arxiv261226918) |
 | v0.92.0 | [AstralCache: Shapley semantic cache, bằng chứng tập thể và admission học chéo entry (mô phỏng arXiv:2612.26411)](docs/GHI-CHU-CHI-TIET.md#v0920--astralcache-shapley-semantic-cache-bằng-chứng-tập-thể-và-admission-học-chéo-entry-mô-phỏng-arxiv261226411) |
 | v0.93.0 | [Confidently Noncompliant: entropy mù trước injection tự tin, judge mất yêu cầu thì chỉ sai hướng (mô phỏng arXiv:2612.26947)](docs/GHI-CHU-CHI-TIET.md#v0930--confidently-noncompliant-entropy-mù-trước-injection-tự-tin-judge-mất-yêu-cầu-thì-chỉ-sai-hướng-mô-phỏng-arxiv261226947) |
+| v0.94.0 | [U-calibration: lấy mẫu Dirichlet gần tối ưu mọi proper loss, dự báo xác định sụp tuyến tính ở loss không trơn (mô phỏng arXiv:2612.25866)](docs/GHI-CHU-CHI-TIET.md#v0940--u-calibration-lấy-mẫu-dirichlet-gần-tối-ưu-mọi-proper-loss-dự-báo-xác-định-sụp-tuyến-tính-ở-loss-không-trơn-mô-phỏng-arxiv261225866) |
 
 </details>
 
