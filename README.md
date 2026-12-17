@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.81.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.360-2ea44f)
+![version](https://img.shields.io/badge/version-0.82.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.381-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **81 phiên bản** (v0.1.0 → v0.81.0), **74 module**, **1.360 test**, **80 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **82 phiên bản** (v0.1.0 → v0.82.0), **75 module**, **1.381 test**, **81 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 81 versions, 74 modules, 1,360 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 82 versions, 75 modules, 1,381 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.338 test unittest)
+# Chạy toàn bộ test (1.359 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -100,6 +100,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`tide_cache.py`](algo_playground/tide_cache.py) | TideCache: quay lại pha RoPE cho KV cache khi chèn/xóa token, refresh theo độ trôi nội dung |
 | [`iqp_born.py`](algo_playground/iqp_born.py) | IQP Born machine đã huấn luyện: sampler cổ điển dạng đóng, moment parity và parity toàn cục |
 | [`likelihood_decomp.py`](algo_playground/likelihood_decomp.py) | Phân rã likelihood format/confidence/bias/knowledge: đẳng thức telescoping và tính không duy nhất của nó |
+| [`weakly_modular.py`](algo_playground/weakly_modular.py) | Batch greedy weakly modular: curvature alpha, tỉ số gamma/eta tính chính xác, bảo đảm (1/alpha)(1-e^{-alpha·gamma·eta}) |
 | [`moe_routing.py`](algo_playground/moe_routing.py) | Định tuyến Mixture-of-Experts: token-choice, expert-choice, bias cân bằng |
 | [`hotswap.py`](algo_playground/hotswap.py) | Cắt token thị giác và kích hoạt lại token cold |
 | [`canopy.py`](algo_playground/canopy.py) | Sparse attention có chứng nhận bound |
@@ -175,11 +176,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.79.0 | TideCache: quay lại pha RoPE khôi phục KV cache chính xác tuyệt đối khi nội dung không trôi (stale sai 0,083, rẻ hơn tính lại 14,6x FLOPs); trôi nội dung chỉ chạm 2R token quanh điểm sửa nên refresh 15% theo độ trôi là chính xác, nhưng rephase tại chỗ trên cache lượng tử 8-bit 200 lần lỗi 0,744 so 0,013 nếu giữ master float |
 | v0.80.0 | IQP Born machine đã huấn luyện lấy mẫu cổ điển được: marginal 1-bit khớp chính xác, lệch cặp dạng đóng mu_Q·sin²(2θ_ij), pair-MMD² suy giảm n^-2,1 ở coupling c/√n — nhưng parity toàn cục phía cổ điển bị giết về ~0 trong khi phía lượng tử còn 0,14–1,0, và TV toàn cục ở n=10 vẫn 0,20–0,36 |
 | v0.81.0 | Phân rã likelihood format/confidence/bias/knowledge là đẳng thức telescoping đúng với mọi (tau, b): quét tau đưa knowledge từ 62% tới 293% tổng NLL mà tổng không đổi, và bias tự do từng prompt nuốt trọn knowledge về H(h) cho mọi model — chỉ hiệu chuẩn chung qua nhiều prompt mới tách được kiến thức, đảo thứ hạng 33/33 domain trong đồ chơi |
+| v0.82.0 | Batch greedy weakly modular: bảo đảm có curvature khôi phục tối ưu cho modular (cũ kẹt 1-1/e), nhưng gamma/eta toàn cục lỏng tới mức bound 0,18–0,73 nằm dưới cả kỳ vọng ngẫu nhiên 0,76–0,87; clone redundancy làm batch một phát sụp 0,218 OPT trong khi tuần tự tối ưu, bẫy synergy alpha=0 mù mà bound 0,4915 gần chặt với tỉ lệ thật 0,5085, và ước lượng gamma/eta từ mẫu cắm vào công thức cho bảo đảm sai |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>81 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>82 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -264,6 +266,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.79.0 | [TideCache: quay lại pha RoPE cho KV cache khi chèn/xóa token (mô phỏng arXiv:2612.26137)](docs/GHI-CHU-CHI-TIET.md#v0790--tidecache-quay-lại-pha-rope-cho-kv-cache-khi-chènxóa-token-mô-phỏng-arxiv261226137) |
 | v0.80.0 | [IQP Born machine đã huấn luyện thì lấy mẫu cổ điển được (mô phỏng arXiv:2612.25784)](docs/GHI-CHU-CHI-TIET.md#v0800--iqp-born-machine-đã-huấn-luyện-thì-lấy-mẫu-cổ-điển-được-mô-phỏng-arxiv261225784) |
 | v0.81.0 | [Phân rã likelihood: format, confidence, bias, knowledge (mô phỏng arXiv:2612.25787)](docs/GHI-CHU-CHI-TIET.md#v0810--phân-rã-likelihood-format-confidence-bias-knowledge-mô-phỏng-arxiv261225787) |
+| v0.82.0 | [Batch greedy weakly modular: curvature cứu bảo đảm 1-1/e (mô phỏng arXiv:2612.22912)](docs/GHI-CHU-CHI-TIET.md#v0820--batch-greedy-weakly-modular-curvature-cứu-bảo-đảm-1-1e-mô-phỏng-arxiv261222912) |
 
 </details>
 
