@@ -42,6 +42,7 @@ from .graph import (
 from .probabilistic import BloomFilter, CountSketch, HyperLogLog
 from .fibonacci_heap import FibonacciHeap, FibonacciHeapStats
 from .pairing_heap import PairingHeap, PairingHeapStats
+from .multi_agent_echo import Decision, Fact, aggregate, collision_rate, fingerprint, simulate_hidden_profile
 from .fm_index import FMIndex, bwt_inverse, bwt_transform
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
@@ -54,7 +55,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.25.0"
+__version__ = "0.26.0"
 
 __all__ = [
     "ARCCache",
@@ -112,6 +113,12 @@ __all__ = [
     "FibonacciHeapStats",
     "PairingHeap",
     "PairingHeapStats",
+    "Decision",
+    "Fact",
+    "aggregate",
+    "collision_rate",
+    "fingerprint",
+    "simulate_hidden_profile",
     "RIndex",
     "SuffixArray",
     "SuffixAutomaton",
