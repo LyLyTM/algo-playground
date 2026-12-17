@@ -364,9 +364,36 @@ from .facet import (
     summarize as summarize_chunk,
 )
 
-__version__ = "0.49.0"
+from .audited_discovery import (
+    Report as AuditReport,
+    Scene as AuditScene,
+    bh_reject,
+    bonferroni_reject,
+    evaluate as evaluate_audit,
+    expected_false_claims,
+    make_scene as make_audit_scene,
+    norm_cdf,
+    p_from_z,
+    power_at,
+    run_average as run_audit_average,
+    winners_curse,
+)
+
+__version__ = "0.50.0"
 
 __all__ = [
+    "AuditReport",
+    "AuditScene",
+    "bh_reject",
+    "bonferroni_reject",
+    "evaluate_audit",
+    "expected_false_claims",
+    "make_audit_scene",
+    "norm_cdf",
+    "p_from_z",
+    "power_at",
+    "run_audit_average",
+    "winners_curse",
     "ChunkSummary",
     "FacetReport",
     "FacetScene",
