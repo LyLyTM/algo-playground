@@ -15,6 +15,16 @@ from .cache import (
     WindowTinyLFUCache,
     simulate,
 )
+from .capstan import (
+    Capstan,
+    PartialSlip,
+    Segment as CapstanSegment,
+    creep_time_to_slip,
+    hold_probability as capstan_hold_probability,
+    mu_quantile,
+    slip_acceleration,
+    wraps_for_ratio,
+)
 from .btree import BTreeMap
 from .euler_tour_tree import ComponentAggregate, EulerTourTree
 from .dynamic_connectivity import RollbackDSU, solve_offline
