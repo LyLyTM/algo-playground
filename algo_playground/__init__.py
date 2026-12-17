@@ -177,6 +177,20 @@ from .hotswap import (
     make_token_field,
     simulate_pruning,
 )
+from .hybrid_commit import (
+    HybridState,
+    KVEntry,
+    accuracy as hybrid_accuracy,
+    answer_scores,
+    corrupt_chain,
+    make_chain,
+    make_keys,
+    margin as answer_margin,
+    predict as predict_value,
+    prefill,
+    repair,
+    swap_components,
+)
 from .tally import (
     FactStream,
     SlotReport,
@@ -196,9 +210,21 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.39.0"
+__version__ = "0.40.0"
 
 __all__ = [
+    "HybridState",
+    "KVEntry",
+    "hybrid_accuracy",
+    "answer_scores",
+    "corrupt_chain",
+    "make_chain",
+    "make_keys",
+    "answer_margin",
+    "predict_value",
+    "prefill",
+    "repair",
+    "swap_components",
     "FactStream",
     "SlotReport",
     "WeightedMG",
