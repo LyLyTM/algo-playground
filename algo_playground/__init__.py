@@ -38,6 +38,22 @@ from .false_merge import (
     evaluate as evaluate_false_merge,
     nested_false_merge_probability,
 )
+from .cube_sa import (
+    Report as CubeReport,
+    Scene as CubeScene,
+    Selection as CubeSelection,
+    adaptive_groups,
+    attention as cube_attention,
+    cube_groups,
+    evaluate as evaluate_cube_sa,
+    full_attention,
+    make_scene,
+    pca_basis,
+    select_adaptive,
+    select_block,
+    select_cube,
+    select_per_query,
+)
 from .hogwild_kmeans import (
     KMeansResult,
     centers_of as kmeans_centers_of,
@@ -333,9 +349,23 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.47.0"
+__version__ = "0.48.0"
 
 __all__ = [
+    "CubeReport",
+    "CubeScene",
+    "CubeSelection",
+    "adaptive_groups",
+    "cube_attention",
+    "cube_groups",
+    "evaluate_cube_sa",
+    "full_attention",
+    "make_scene",
+    "pca_basis",
+    "select_adaptive",
+    "select_block",
+    "select_cube",
+    "select_per_query",
     "KMeansResult",
     "hartigan",
     "hartigan_delta",
