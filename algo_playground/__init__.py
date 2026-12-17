@@ -219,6 +219,31 @@ from .elastic_pruning import (
     schedule_mse,
     sensitivity_scores,
 )
+from .rigid_pe import (
+    IDENTITY,
+    METHODS,
+    Pose,
+    Token,
+    apply,
+    camera_tokens,
+    compose,
+    encode_absolute_3d,
+    encode_key_rigid,
+    encode_query_rigid,
+    encode_rope_2d,
+    encode_rotation_only,
+    invariance_error,
+    inverse,
+    random_content,
+    random_pose,
+    random_rotation,
+    relative,
+    rotation_axis_angle,
+    score,
+    score_f32,
+    score_pairwise_oracle,
+    transform_token,
+)
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
