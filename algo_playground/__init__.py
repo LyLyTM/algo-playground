@@ -482,6 +482,23 @@ from .multicut import (
     threshold_cc,
 )
 
+from .asking_price import (
+    AskParams,
+    LearnResult,
+    bellman_residual,
+    evaluate_policy,
+    future_premium,
+    optimal_ask,
+    policy_always,
+    policy_myopic,
+    policy_never,
+    policy_optimal,
+    policy_static,
+    signal_stats,
+    simulate_unknown_tolerance,
+    stationary_stats,
+    value_iteration,
+)
 from .retree import (
     DraftNode,
     ReTreeStats,
@@ -494,7 +511,7 @@ from .retree import (
     verify_round,
 )
 
-__version__ = "0.57.0"
+__version__ = "0.58.0"
 
 __all__ = [
     "PenumbraScene",
@@ -874,4 +891,19 @@ __all__ = [
     "recovery_candidates",
     "simulate_retree",
     "verify_round",
+    "AskParams",
+    "LearnResult",
+    "bellman_residual",
+    "evaluate_policy",
+    "future_premium",
+    "optimal_ask",
+    "policy_always",
+    "policy_myopic",
+    "policy_never",
+    "policy_optimal",
+    "policy_static",
+    "signal_stats",
+    "simulate_unknown_tolerance",
+    "stationary_stats",
+    "value_iteration",
 ]
