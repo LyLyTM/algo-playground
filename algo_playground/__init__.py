@@ -459,7 +459,20 @@ from .adapt_m import (
     var_only_prior,
 )
 
-__version__ = "0.54.0"
+from .multicut import (
+    MulticutScene,
+    agglomerative,
+    bell_number,
+    exact_multicut,
+    local_search,
+    make_multicut_scene,
+    multicut_objective,
+    n_clusters,
+    pairwise_prf,
+    threshold_cc,
+)
+
+__version__ = "0.55.0"
 
 __all__ = [
     "PenumbraScene",
@@ -812,4 +825,14 @@ __all__ = [
     "style_mutual_information",
     "adapt_success_rate",
     "var_only_prior",
+    "MulticutScene",
+    "agglomerative",
+    "bell_number",
+    "exact_multicut",
+    "local_search",
+    "make_multicut_scene",
+    "multicut_objective",
+    "n_clusters",
+    "pairwise_prf",
+    "threshold_cc",
 ]
