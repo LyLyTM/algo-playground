@@ -806,9 +806,49 @@ from .coupled_decay import (
     train_classifier,
 )
 
-__version__ = "0.73.0"
+
+from .zero_entropy import (
+    GenResult,
+    MzeStep,
+    Scene as ZeroEntropyScene,
+    acceptance_standard,
+    bits_match,
+    cdf_overlap,
+    expected_tokens_per_round,
+    generate as generate_zero_entropy,
+    generate_standard,
+    gumbel_match_mc,
+    hedged_match,
+    inv_cdf,
+    make_pair as make_zero_entropy_pair,
+    make_scene as make_zero_entropy_scene,
+    match_unconditioned,
+    mze_step,
+    sequential_ze,
+    standard_output_dist,
+)
+
+__version__ = "0.74.0"
 
 __all__ = [
+    "GenResult",
+    "MzeStep",
+    "ZeroEntropyScene",
+    "acceptance_standard",
+    "bits_match",
+    "cdf_overlap",
+    "expected_tokens_per_round",
+    "generate_zero_entropy",
+    "generate_standard",
+    "gumbel_match_mc",
+    "hedged_match",
+    "inv_cdf",
+    "make_zero_entropy_pair",
+    "make_zero_entropy_scene",
+    "match_unconditioned",
+    "mze_step",
+    "sequential_ze",
+    "standard_output_dist",
     "Adam",
     "AdamState",
     "ContinualResult",

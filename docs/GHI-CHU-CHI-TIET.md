@@ -2470,6 +2470,30 @@ python -m unittest discover -s tests -v   # 1.144 test unittest + 22 test pytest
 
 - [x] Coupled weight decay trong Adam (mô phỏng arXiv:2612.24452, tham số im lặng trạng thái tươi/mang theo + khiên v + eps/nhiễu + cân bằng toàn phương + continual learning mask/replay/reset) — v0.73.0, half-life coupled 584 bước không đổi khi lambda quét 1e-4 -> 10 trong khi AdamW lambda=0,01 là 69.315 bước, khiên G=0,3 kéo half-life lên 4.888 còn v lịch sử nhỏ rút xuống 83, continual coupled old_acc 1,000 -> 0,000 (old-only vẫn 1,000, mất chuẩn không mất hướng) còn AdamW giữ 1,000, replay 20% cứu về 1,000, giữ trạng thái optimizer quên nhanh hơn reset
 
+## v0.74.0 — Zero entropy speculative decoding: cách biểu diễn bit quyết định tốc độ (mô phỏng arXiv:2612.25280)
+
+Paper (nộp 2026-12-15) cố định trước các bit ngẫu nhiên sampling của target model nên rollout thành xác định theo bit, draft tree xây có điều kiện trên chính các bit đó; biến thể monotone MZE chỉ đòi token chốt có xác suất target ít nhất token target sẽ rút tại cùng prefix/randomness. Tác giả báo ZE throughput 1,15x DFlash-2, MZE end-to-end 1,32x trên 2.111 prompt/10 benchmark, accuracy trong 1% giải mã chính xác (số liệu tác giả công bố, chưa tự tái lập). Bản mô phỏng: target Markov categorical vocab 24-32, draft là target cộng nhiễu Gaussian sigma trên logit; một bước tính dạng đóng (chồng lấp khoảng CDF, phân phối chốt MZE tích phân trên điểm gãy CDF, phân phối đầu ra speculative thường), sinh chuỗi 4.000 token đối chiếu oracle giải mã tuần tự cùng bit.
+
+```python
+from algo_playground.zero_entropy import make_pair, cdf_overlap, mze_step, make_scene, generate
+p, q = make_pair(sigma=0.3, seed=0)
+cdf_overlap(p, q)          # xác suất draft điều kiện trên u trùng token target
+mze_step(p, q).accept_prob # chấp nhận monotone, cao hơn hẳn trùng khớp
+r = generate(make_scene(sigma=0.3, seed=7), 0, [0.42] * 100, mode="ze")  # trùng oracle tuyệt đối
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_zero_entropy.py`, ~10 giây)
+
+- **Entropy sampling là phần lớn của trượt draft**: draft không điều kiện trên bit trùng token target chỉ 0,110 ngay cả khi q = p hoàn hảo (sigma=0, H(p)=2,764) và gần như không đổi theo sigma (0,105-0,110) — nó trượt vì tung đồng xu khác, không phải vì mô hình sai. Điều kiện trên bit cố định, sigma=0 trùng 1,000 tuyệt đối. Entropy target càng cao lợi thế càng lớn: thang logit 0,3 (H=3,423) ZE/không-điều-kiện = 13,2x, thang 3,5 (H=0,919) chỉ còn 1,5x.
+- **Cách biểu diễn bit quyết định mất bao nhiêu so với trần**: trần ghép cặp tối đa 1-TV(p,q) cũng là xác suất chấp nhận speculative thường. Inverse-CDF theo thứ tự vocab chỉ đạt 0,570 so trần 0,878 tại sigma=0,3 (0,336 so 0,638 tại sigma=1,0); sắp xếp khoảng theo xác suất draft còn tệ hơn (0,440/0,195 — thứ tự "đẹp" theo q phá vỡ tương quan vị trí khoảng giữa p và q). Gumbel-max với vector nhiễu chung đạt 0,834/0,564, sát trần. Cố định bit gỡ entropy, nhưng ghép cặp CDF ngây thơ trả lại phần lớn lợi thế; biểu diễn randomness là một quyết định thiết kế, không phải chi tiết cài đặt.
+- **Vài bit đã đủ**: draft chỉ biết u trong bin 2^-b: b=0 (greedy) trùng 0,179, b=3 đạt 0,428 (89% của bit chính xác 0,481), b=5 đạt 0,470 (98%), b>=6 bão hòa quanh 0,480-0,484, thỉnh thoảng nhỉnh hơn bit chính xác nhờ đề xuất chồng-lấp-bin có tính phòng hộ. Phòng hộ tường minh theo tau cũng vậy: sigma=1,2 tau=0,02 nâng trùng 0,289 -> 0,300, nhưng sigma=0 phòng hộ phá vỡ hoàn hảo 1,000 -> 0,861 (tau=0,02) -> 0,557 (tau=0,1). Phòng hộ chỉ trả khi draft thật sự sai.
+- **MZE mua chấp nhận bằng lệch phân phối**: một bước sigma=0,3 chấp nhận monotone 0,783 so trùng khớp 0,570, sigma=1,2 là 0,637 so 0,302 — chấp nhận giảm chậm hơn trùng khớp nhiều khi draft tệ đi. Giá đo chính xác: TV phân phối chốt so p là 0,152 -> 0,277, entropy co 2,764 -> 2,356 -> 1,949, đổi lại E[log p] tăng -2,764 -> -2,500 -> -2,304 (token chốt "tốt" hơn trung bình nhưng đa dạng kém hơn — đúng đánh đổi accuracy/diversity mà bảo đảm monotone không nói tới).
+- **Sinh chuỗi**: ZE trùng oracle tuyệt đối mọi sigma/gamma (kể cả draft không điều kiện và greedy — đúng chuỗi, chỉ chậm: 1,13 và 1,26 token/vòng tại sigma=0 so 5,000 của ZE gamma=4). Nhưng ZE thứ tự vocab chậm hơn speculative thường ở cùng sigma (2,417 so 4,012 token/vòng tại sigma=0,3; 1,488 so 2,407 tại sigma=1,0) vì ghép cặp CDF thua ghép cặp tối đa — đúng phân phối mà speculative thường giữ được rẻ hơn đúng chuỗi. MZE đạt 3,422/2,582 token/vòng, gần speculative thường, nhưng lệch oracle 716/4.000 (18%) và 1.200/4.000 (30%) token, bất đẳng thức monotone không vi phạm lần nào. Bit lệch một nhịp (draft điều kiện trên u vị trí kế) sụp về mức không điều kiện — đồng bộ bit là điều kiện tiên quyết, không phải tối ưu.
+- **Gamma bão hòa theo công thức**: token/vòng đo khớp (1-beta^(gamma+1))/(1-beta) với beta trùng một bước (gamma 1/2/4/8/16: 1,553/1,847/2,098/2,210/2,223 tại sigma=0,4) — draft dài hơn gamma=8 gần như không mua thêm gì khi beta ~0,56.
+
+Giới hạn: draft ở đây là target cộng nhiễu, không phải model học điều kiện trên bit như paper (draft học có thể tiến gần ghép cặp tối đa hơn CDF ngây thơ); chuỗi Markov một token ngữ cảnh; chi phí draft tree/verify song song không mô hình hóa, chỉ đếm vòng verify. 20 test mới: chồng lấp dạng đóng đối chiếu Monte Carlo, trần 1-TV mọi thứ tự, q=p điều kiện trùng 1/không điều kiện sum p^2, Gumbel gần trần, bits 0=greedy/bits lớn=overlap, phòng hộ hai chiều, MZE phân phối chính xác đối chiếu MC + TV/entropy/Elogp, phân phối speculative thường bằng p dạng đóng, ZE/uncond/greedy trùng oracle tuyệt đối, MZE bất đẳng thức không vi phạm, công thức token/vòng, bit lệch nhịp sụp về không điều kiện. Tổng 1.186 test pass (1.164 unittest + 22 pytest-style).
+
+
 ## Giấy phép
 
 MIT — xem [LICENSE](LICENSE).
