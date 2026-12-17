@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-1.1.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.884-2ea44f)
+![version](https://img.shields.io/badge/version-1.2.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.911-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **101 phiên bản** (v0.1.0 → v1.1.0), **94 module**, **1.884 test**, **100 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **102 phiên bản** (v0.1.0 → v1.2.0), **95 module**, **1.911 test**, **101 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 101 versions, 94 modules, 1,884 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 102 versions, 95 modules, 1,911 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.862 test unittest)
+# Chạy toàn bộ test (1.889 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -166,6 +166,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`steiner_tree.py`](algo_playground/steiner_tree.py) | Steiner tree rào ln 4: MST/SPH/GW tiến tới tỉ lệ 2 trên họ sao, moat đối xứng trùng MST, 1-Steiner gần tối ưu, cận dual yếu hơn tỉ lệ thật (mô phỏng arXiv:2612.21415) |
 | [`d_clique.py`](algo_playground/d_clique.py) | d-clique unit disk: ball floor(d/2) thua theo tính chẵn lẻ (lẻ tiến tới 2 ở bẫy hai cụm, 2,86 trên vòng), greedy-from-each gần như luôn tối ưu nhưng đắt, xạ ảnh cho tỉ lệ sqrt(n) ở đồ thị tổng quát (mô phỏng arXiv:2612.23285) |
 | [`dfvs.py`](algo_playground/dfvs.py) | Directed Feedback Vertex Set: rào giai thừa đoán thứ tự terminal, đệ quy tách nhánh hệ số đúng bằng girth (vòng rời (L^c−1)/(L−1), lưới 2^k−1, tournament (3^k−1)/2), cận đóng gói chu trình/SCC sụp cây đệ quy, DP 2^n thắng tournament theo thời gian thật (mô phỏng arXiv:2612.23251) |
+| [`safety_bdd.py`](algo_playground/safety_bdd.py) | Kiểm chứng an toàn policy ensemble cây bằng ROBDD tự cài: vùng quyết định/frontier/transition relation symbolic trùng verdict BFS tường minh 60/60, thứ tự biến quyết định kích thước (relation chặn khối 4.066 node so xen kẽ 66 ở 32x32, checkerboard chỉ 3 node), dựng vùng giới hạn theo frontier tiết kiệm đánh giá chỉ khi reachable hẹp — trượt nondeterministic xóa sạch tiết kiệm (mô phỏng arXiv:2612.20649) |
 
 ## Phát hiện nổi bật
 
@@ -215,11 +216,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.99.0 | Steiner tree: trên họ sao chặt MST/SPH/GW (cả moat đối xứng lẫn có gốc) tiến tới tỉ lệ 2 (1,9256 ở k=40) trong khi 1-Steiner tối ưu đúng và cận dual chỉ cách OPT 1/2; trên instance ngẫu nhiên tỉ lệ thật của MST chỉ mean 1,007–1,040 (0% vượt ln 4) nhưng chứng nhận dual phình tới mean 1,5860 ở k=9 — khoảng cách tới ln 4 nằm ở cận dưới chứ không ở cây tìm được; moat đối xứng trùng MST từng instance, GW có gốc tệ hơn (max 1,4056), bounded-component LS cần K=4 mới gỡ họ hai tâm và không thắng 1-Steiner trên họ ngẫu nhiên (mô phỏng arXiv:2612.21415) |
 | v1.0.0 | d-clique unit disk: ball bán kính floor(d/2) thua OPT theo tính chẵn lẻ — bẫy hai cụm nối chuỗi cho tỉ lệ đúng 1,000 khi d chẵn và tiến tới 2 khi d lẻ (1,968 ở d=3, k=60), vòng tròn đường kính đúng bằng d đẩy tỉ lệ lên 2,86 (d=3, r=1,0) và 1,85 (d=2, r=0,65), xa dưới mốc chứng minh 13,2/250,8 của paper; trên instance ngẫu nhiên n=40 ball mean 1,000–1,025 khi d chẵn nhưng 1,285–1,599 khi d lẻ, hợp hai ball tâm kề nhau gỡ phần lớn phía lẻ (mean còn 1,000–1,152) và greedy expansion từ từng đỉnh tối ưu trên mọi instance ngẫu nhiên/cấu trúc đã thử trừ một ca cụm vòng 1,03 — nhưng greedy đắt gấp ~850 lần ball ở n=800 còn ball/two-ball chỉ tốn vài chục ms sau ma trận khoảng cách; đồ thị liên thuộc mặt phẳng xạ ảnh cho tỉ lệ ball 1,75→10,23 khi q=2→11 (~sqrt(n), cấu hình đồ thị tổng quát mà hình học unit disk cấm), ceil-ball prune kẹt đúng bằng ball ở đó (mô phỏng arXiv:2612.23285) |
 | v1.1.0 | DFVS phá rào giai thừa: đệ quy tách nhánh trên chu trình ngắn nhất có hệ số nhánh đúng bằng girth — nút thiếu-một-ngân-sách dạng đóng (L^c−1)/(L−1) ở vòng rời (9.331 ở L=c=6, cận đóng gói giết ngay ở gốc còn 1 nút, tách SCC còn 17), 2^k−1 ở lưới hai chiều/planted hub, (3^k−1)/2 ở tournament; trên đồ thị ngẫu nhiên chọn chu trình ngắn nhất thay chu trình DFS cắt nút 10–68 lần, thêm cận đóng gói cắt tiếp ~6–10 lần; greedy tỉ lệ 1,09–1,29 ngẫu nhiên nhưng bẫy hill-climbing đẩy tới 2,25 và tournament 13–14 so OPT 9–10, Eades thua greedy ngẫu nhiên nhưng thắng ở tournament; DP 2^n nhiều trạng thái hơn vẫn nhanh hơn BST ở tournament (1,64 s so 8,56 s ở n=20) vì nút BST đắt, ngược lại ở lưới BST nhanh hơn 84 lần; số mũ 4^k k! chỉ vượt k(1+log* k) từ k≈10 khi hằng số ẩn = 1 (mô phỏng arXiv:2612.23251) |
+| v1.2.0 | Kiểm chứng an toàn policy ensemble cây bằng BDD: ROBDD tự cài (apply/lượng tử/rename) cho verdict unsafe, lớp đầu chạm unsafe và |reached| trùng tuyệt đối BFS tường minh 60/60 instance, nhưng tính gọn phụ thuộc thứ tự biến và hình dạng tập — equality chặn khối phình 341 lần xen kẽ ở 12 bit, transition relation 4.066 so 66 node ở 32x32, trong khi checkerboard chỉ 3 node mọi cỡ lưới và disk/border lại thích chặn khối; vùng quyết định 40 cây depth 5 là 547 node so 2,61e57 tổ hợp lá; dựng vùng giới hạn theo frontier cắt đánh giá policy 1.024→57 khi deterministic nhưng trượt ngang làm reachable phủ kín lưới nên tiết kiệm về 0 (tường khôi phục một phần 852/1.024), và 26/60 policy an toàn theo chuyển động dự định hóa unsafe khi có trượt; manager BDD phình 93.138 node vì node trung gian apply không được thu gom (mô phỏng arXiv:2612.20649) |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>101 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>102 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -324,6 +326,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.99.0 | [Steiner tree: rào ln 4, moat đối xứng trùng MST và 1-Steiner gần tối ưu (mô phỏng arXiv:2612.21415)](docs/GHI-CHU-CHI-TIET.md#v0990--steiner-tree-rào-ln-4-moat-đối-xứng-trùng-mst-và-1-steiner-gần-tối-ưu-mô-phỏng-arxiv261221415) |
 | v1.0.0 | [d-clique unit disk: ball floor(d/2) thua theo tính chẵn lẻ, greedy gần như luôn tối ưu (mô phỏng arXiv:2612.23285)](docs/GHI-CHU-CHI-TIET.md#v100--d-clique-unit-disk-ball-floord2-thua-theo-tính-chẵn-lẻ-greedy-gần-như-luôn-tối-ưu-mô-phỏng-arxiv261223285) |
 | v1.1.0 | [DFVS: rào giai thừa, hệ số nhánh bằng girth và giá của chọn chu trình (mô phỏng arXiv:2612.23251)](docs/GHI-CHU-CHI-TIET.md#v110--dfvs-rào-giai-thừa-hệ-số-nhánh-bằng-girth-và-giá-của-chọn-chu-trình-mô-phỏng-arxiv261223251) |
+| v1.2.0 | [Kiểm chứng an toàn policy ensemble cây bằng BDD: thứ tự biến, frontier và unsafe ẩn do trượt (mô phỏng arXiv:2612.20649)](docs/GHI-CHU-CHI-TIET.md#v120--kiểm-chứng-an-toàn-policy-ensemble-cây-bằng-bdd-thứ-tự-biến-frontier-và-unsafe-ẩn-do-trượt-mô-phỏng-arxiv261220649) |
 
 </details>
 
