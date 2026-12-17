@@ -106,6 +106,20 @@ from .delta_memory import (
 from .delta_memory import evaluate as evaluate_delta_memory
 from .delta_memory import generate_stream as generate_fact_stream
 from .delta_memory import sharpen
+from .canopy import (
+    AttentionResult,
+    CanopyIndex,
+    ClusteredData,
+    exact_attention,
+    flat_chunk_attention,
+    generate_clustered,
+    generate_query,
+    local_window_attention,
+    oracle_topk,
+    output_error,
+    random_selection,
+    retained_mass,
+)
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
@@ -117,7 +131,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.31.0"
+__version__ = "0.32.0"
 
 __all__ = [
     "ARCCache",
@@ -245,5 +259,17 @@ __all__ = [
     "evaluate_delta_memory",
     "generate_fact_stream",
     "sharpen",
+    "AttentionResult",
+    "CanopyIndex",
+    "ClusteredData",
+    "exact_attention",
+    "flat_chunk_attention",
+    "generate_clustered",
+    "generate_query",
+    "local_window_attention",
+    "oracle_topk",
+    "output_error",
+    "random_selection",
+    "retained_mass",
     "__version__",
 ]
