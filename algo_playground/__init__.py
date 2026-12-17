@@ -433,7 +433,33 @@ from .expert_merge import (
     superadditivity,
 )
 
-__version__ = "0.53.0"
+from .adapt_m import (
+    Prior as AdaptPrior,
+    Scene as AdaptScene,
+    adaptive_diag_prior,
+    adaptive_prior,
+    evaluate_kl as evaluate_adapt_kl,
+    expected_kl_adaptive_diag,
+    expected_kl_adaptive_iso,
+    expected_kl_fixed,
+    expected_kl_mean_only,
+    expected_kl_var_only,
+    fit_learned_prior,
+    fixed_prior,
+    make_scene as make_adapt_scene,
+    mean_only_prior,
+    noncentral_chi2_cdf,
+    optimal_iso_var,
+    optimal_shrinkage,
+    posterior_success_rate,
+    shrunk_prior,
+    specified_mode_success_analytic,
+    style_mutual_information,
+    success_rate as adapt_success_rate,
+    var_only_prior,
+)
+
+__version__ = "0.54.0"
 
 __all__ = [
     "PenumbraScene",
@@ -763,4 +789,27 @@ __all__ = [
     "scale_to_l2",
     "superadditivity",
     "__version__",
+    "AdaptPrior",
+    "AdaptScene",
+    "adaptive_diag_prior",
+    "adaptive_prior",
+    "evaluate_adapt_kl",
+    "expected_kl_adaptive_diag",
+    "expected_kl_adaptive_iso",
+    "expected_kl_fixed",
+    "expected_kl_mean_only",
+    "expected_kl_var_only",
+    "fit_learned_prior",
+    "fixed_prior",
+    "make_adapt_scene",
+    "mean_only_prior",
+    "noncentral_chi2_cdf",
+    "optimal_iso_var",
+    "optimal_shrinkage",
+    "posterior_success_rate",
+    "shrunk_prior",
+    "specified_mode_success_analytic",
+    "style_mutual_information",
+    "adapt_success_rate",
+    "var_only_prior",
 ]
