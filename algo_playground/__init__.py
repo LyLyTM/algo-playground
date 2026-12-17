@@ -413,7 +413,27 @@ from .penumbra import (
     true_scores as penumbra_true_scores,
 )
 
-__version__ = "0.52.0"
+from .expert_merge import (
+    Scene as ExpertMergeScene,
+    dare_expected_drift,
+    drift as expert_merge_drift,
+    evaluate as evaluate_expert_merge,
+    expected_superadditivity,
+    make_scene as make_expert_merge_scene,
+    merge_average,
+    merge_dare,
+    merge_revert,
+    merge_sum,
+    merge_ties,
+    merge_uniform,
+    retention as expert_merge_retention,
+    revert as revert_coords,
+    run_average as run_expert_merge_average,
+    scale_to_l2,
+    superadditivity,
+)
+
+__version__ = "0.53.0"
 
 __all__ = [
     "PenumbraScene",
@@ -725,5 +745,22 @@ __all__ = [
     "Task",
     "generate_stream",
     "run_stream",
+    "ExpertMergeScene",
+    "dare_expected_drift",
+    "expert_merge_drift",
+    "evaluate_expert_merge",
+    "expected_superadditivity",
+    "make_expert_merge_scene",
+    "merge_average",
+    "merge_dare",
+    "merge_revert",
+    "merge_sum",
+    "merge_ties",
+    "merge_uniform",
+    "expert_merge_retention",
+    "revert_coords",
+    "run_expert_merge_average",
+    "scale_to_l2",
+    "superadditivity",
     "__version__",
 ]
