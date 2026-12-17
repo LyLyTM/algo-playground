@@ -89,6 +89,14 @@ from .action_horizon import (
     simulate_horizon,
 )
 from .fm_index import FMIndex, bwt_inverse, bwt_transform
+from .spill_kv import (
+    MemoryFact,
+    QueryResult,
+    TieredMemory,
+    generate_stream,
+    latest_truth,
+    run_queries,
+)
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
@@ -100,7 +108,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.29.0"
+__version__ = "0.30.0"
 
 __all__ = [
     "ARCCache",
@@ -215,5 +223,11 @@ __all__ = [
     "run_episode",
     "should_replan",
     "simulate_horizon",
+    "MemoryFact",
+    "QueryResult",
+    "TieredMemory",
+    "generate_stream",
+    "latest_truth",
+    "run_queries",
     "__version__",
 ]
