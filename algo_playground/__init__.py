@@ -169,6 +169,14 @@ from .moe_routing import (
     route_oracle,
     route_token_choice,
 )
+from .hotswap import (
+    PruningReport,
+    TokenField,
+    budget_for_cost,
+    cost_floor,
+    make_token_field,
+    simulate_pruning,
+)
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
@@ -180,9 +188,15 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.37.0"
+__version__ = "0.38.0"
 
 __all__ = [
+    "PruningReport",
+    "TokenField",
+    "budget_for_cost",
+    "cost_floor",
+    "make_token_field",
+    "simulate_pruning",
     "CacheStats",
     "batch_trace",
     "make_locality_trace",
