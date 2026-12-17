@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.86.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.484-2ea44f)
+![version](https://img.shields.io/badge/version-0.87.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.512-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **86 phiên bản** (v0.1.0 → v0.86.0), **79 module**, **1.484 test**, **85 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **87 phiên bản** (v0.1.0 → v0.87.0), **80 module**, **1.512 test**, **86 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 86 versions, 79 modules, 1,484 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 87 versions, 80 modules, 1,512 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -185,6 +185,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.84.0 | Rebase exact route reuse: pool 4 reference (chunk chấm thật neo lại tại query, reference cũ retire bằng bất đẳng thức tam giác) chấm 38,8/500 chunk mỗi bước chính xác tuyệt đối, thắng re-anchor tốt nhất 49,4 và direct 131,5 — nhưng rebase toàn cục một reference đi vòng chấm 340/bước, lookahead chấm trước làm tổng tăng 7.765→10.271 mà bước đắt nhất không giảm, và thành phần chung của key phình bound 51→221 chunk trong khi centering (top-k không đổi) kéo về 52 |
 | v0.85.0 | Circuit influence routing: influence chính xác khôi phục 100% bước pivotal so entropy 24,7% (ngang ngẫu nhiên) khi entropy chồng lấp, nhưng một cặp XOR đều làm JSD từng bước của *mọi* bước đúng bằng 0 trong khi paired flip = 1 và influence cặp = ln 2; probe JSD plug-in m=4 khôi phục 46,3% so paired flip cùng ngân sách 85,7% |
 | v0.86.0 | GD dưới PL: bước tối ưu strongly convex gamma*=2/(L+mu) luôn nằm trong regime giữa mà bảo đảm chặt chưa bao phủ; hai biên regime được bảo đảm cho cùng rate (1-1/kappa)^2 (đắt gấp đôi số bước khi kappa lớn) nhưng sàn nhiễu gradient chênh 11 lần, và không họ PL phi lồi nào đo được vượt công thức strongly convex kể cả ở regime giữa |
+| v0.87.0 | Smoothed online learning: switching cost L1 tạo vùng chết (dao động dưới 2c/a oracle đứng yên tuyệt đối), ramp đơn điệu không trễ nhưng cú nhảy bị co chiều cao soft-threshold D−c/(a·n); regret tĩnh quadratic giữ thang log (2,2→3,1 khi T 250→16.000) trong khi absolute thang sqrt (12,3→60,8), nhưng EW phạt di chuyển đuổi nhiễu Rademacher thua cả đứng yên (1.463–2.236 so 1.000) và dynamic regret theo P_T dốc ~1,0 với tuning cố định |
 
 ## Toàn bộ phiên bản
 
@@ -279,6 +280,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.84.0 | [Rebase, đừng re-anchor: tái dùng route chính xác khi query trôi (mô phỏng arXiv:2612.23896)](docs/GHI-CHU-CHI-TIET.md#v0840--rebase-đừng-re-anchor-tái-dùng-route-chính-xác-khi-query-trôi-mô-phỏng-arxiv261223896) |
 | v0.85.0 | [Circuit: định tuyến theo ảnh hưởng phản thực và phản ví dụ XOR (mô phỏng arXiv:2612.21581)](docs/GHI-CHU-CHI-TIET.md#v0850--circuit-định-tuyến-theo-ảnh-hưởng-phản-thực-và-phản-ví-dụ-xor-mô-phỏng-arxiv261221581) |
 | v0.86.0 | [GD dưới PL: bước tối ưu nằm trong regime giữa chưa bảo đảm (mô phỏng arXiv:2612.26582)](docs/GHI-CHU-CHI-TIET.md#v0860--gd-dưới-pl-bước-tối-ưu-nằm-trong-regime-giữa-chưa-bảo-đảm-mô-phỏng-arxiv261226582) |
+| v0.87.0 | [Smoothed online learning: vùng chết, nhảy co chiều cao, regret log vs sqrt (mô phỏng arXiv:2612.24094)](docs/GHI-CHU-CHI-TIET.md#v0870--smoothed-online-learning-vùng-chết-nhảy-co-chiều-cao-regret-log-vs-sqrt-mô-phỏng-arxiv261224094) |
 
 </details>
 
