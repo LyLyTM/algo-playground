@@ -482,7 +482,19 @@ from .multicut import (
     threshold_cc,
 )
 
-__version__ = "0.56.0"
+from .retree import (
+    DraftNode,
+    ReTreeStats,
+    ReTreeWorld,
+    RoundResult,
+    build_draft_tree,
+    context_invariance_rate,
+    recovery_candidates,
+    simulate as simulate_retree,
+    verify_round,
+)
+
+__version__ = "0.57.0"
 
 __all__ = [
     "PenumbraScene",
@@ -853,4 +865,13 @@ __all__ = [
     "make_stream",
     "simulate_prefix_cache",
     "threshold_for",
+    "DraftNode",
+    "ReTreeStats",
+    "ReTreeWorld",
+    "RoundResult",
+    "build_draft_tree",
+    "context_invariance_rate",
+    "recovery_candidates",
+    "simulate_retree",
+    "verify_round",
 ]
