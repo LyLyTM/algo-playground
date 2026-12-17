@@ -244,6 +244,27 @@ from .rigid_pe import (
     score_pairwise_oracle,
     transform_token,
 )
+from .hydra_peers import (
+    Peer as HydraPeer,
+)
+from .hydra_peers import (
+    Result as HydraResult,
+)
+from .hydra_peers import (
+    Shard as HydraShard,
+)
+from .hydra_peers import (
+    make_peers as make_hydra_peers,
+)
+from .hydra_peers import (
+    make_shards as make_hydra_shards,
+)
+from .hydra_peers import (
+    oracle_bound as hydra_oracle_bound,
+)
+from .hydra_peers import (
+    simulate as simulate_hydra_peers,
+)
 from .r_index import RIndex
 from .robo_prm import (
     Candidate as PrmCandidate,
@@ -276,9 +297,16 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.43.0"
+__version__ = "0.44.0"
 
 __all__ = [
+    "HydraPeer",
+    "HydraResult",
+    "HydraShard",
+    "make_hydra_peers",
+    "make_hydra_shards",
+    "hydra_oracle_bound",
+    "simulate_hydra_peers",
     "PrmCandidate",
     "PrmGroup",
     "make_prm_groups",
