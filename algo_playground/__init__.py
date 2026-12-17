@@ -97,6 +97,15 @@ from .spill_kv import (
     latest_truth,
     run_queries,
 )
+from .delta_memory import (
+    FactStream,
+    MatrixMemory,
+    RecallReport,
+    SlotMemory,
+)
+from .delta_memory import evaluate as evaluate_delta_memory
+from .delta_memory import generate_stream as generate_fact_stream
+from .delta_memory import sharpen
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
@@ -108,7 +117,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.30.0"
+__version__ = "0.31.0"
 
 __all__ = [
     "ARCCache",
@@ -229,5 +238,12 @@ __all__ = [
     "generate_stream",
     "latest_truth",
     "run_queries",
+    "FactStream",
+    "MatrixMemory",
+    "RecallReport",
+    "SlotMemory",
+    "evaluate_delta_memory",
+    "generate_fact_stream",
+    "sharpen",
     "__version__",
 ]
