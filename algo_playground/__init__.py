@@ -349,9 +349,36 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.48.0"
+from .facet import (
+    ChunkSummary,
+    Report as FacetReport,
+    Scene as FacetScene,
+    approx_log_mass,
+    approx_output,
+    error_contribution,
+    evaluate as evaluate_facet,
+    exact_chunk,
+    log_mass_bracket,
+    make_scene as make_facet_scene,
+    output_error_bound,
+    summarize as summarize_chunk,
+)
+
+__version__ = "0.49.0"
 
 __all__ = [
+    "ChunkSummary",
+    "FacetReport",
+    "FacetScene",
+    "approx_log_mass",
+    "approx_output",
+    "error_contribution",
+    "evaluate_facet",
+    "exact_chunk",
+    "log_mass_bracket",
+    "make_facet_scene",
+    "output_error_bound",
+    "summarize_chunk",
     "CubeReport",
     "CubeScene",
     "CubeSelection",
