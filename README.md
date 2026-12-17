@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.99.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.834-2ea44f)
+![version](https://img.shields.io/badge/version-1.0.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.862-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **99 phiên bản** (v0.1.0 → v0.99.0), **92 module**, **1.834 test**, **98 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **100 phiên bản** (v0.1.0 → v1.0.0), **93 module**, **1.862 test**, **99 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 99 versions, 92 modules, 1,834 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 100 versions, 93 modules, 1,862 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.812 test unittest)
+# Chạy toàn bộ test (1.840 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -164,6 +164,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`submodular_knapsack.py`](algo_playground/submodular_knapsack.py) | Submodular knapsack: tỉ lệ 1-1/e tốn bao nhiêu value query — density greedy sụp ở bẫy mật độ/liệt kê, lazy chọn y hệt với ~1/2 query, threshold rẻ query nhưng nhạy thứ tự (mô phỏng arXiv:2612.21633) |
 | [`tsp12_kopt.py`](algo_playground/tsp12_kopt.py) | (1,2)-TSP k-Opt: 2-Opt kẹt tỉ lệ ~1,10 trên đồ thị thưa trồng chu trình, 3-Opt gỡ gần hết với giá evaluation gấp ~45 lần, ILS double-bridge rẻ hơn lân cận lớn (mô phỏng arXiv:2612.22863) |
 | [`steiner_tree.py`](algo_playground/steiner_tree.py) | Steiner tree rào ln 4: MST/SPH/GW tiến tới tỉ lệ 2 trên họ sao, moat đối xứng trùng MST, 1-Steiner gần tối ưu, cận dual yếu hơn tỉ lệ thật (mô phỏng arXiv:2612.21415) |
+| [`d_clique.py`](algo_playground/d_clique.py) | d-clique unit disk: ball floor(d/2) thua theo tính chẵn lẻ (lẻ tiến tới 2 ở bẫy hai cụm, 2,86 trên vòng), greedy-from-each gần như luôn tối ưu nhưng đắt, xạ ảnh cho tỉ lệ sqrt(n) ở đồ thị tổng quát (mô phỏng arXiv:2612.23285) |
 
 ## Phát hiện nổi bật
 
@@ -211,11 +212,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.97.0 | Submodular knapsack: density greedy không có bảo đảm nào nếu đứng một mình — bẫy mật độ đưa tỉ số về 2·eps (0,020 ở eps=0,01), thêm best singleton cứu bẫy đó nhưng vẫn kẹt 0,520 ở bẫy cần liệt kê seed, trong khi instance chặt unit-cost cho tỉ số đúng dạng đóng 1-(1-1/k)^k tiến về 1-1/e (0,636 ở k=50); trên instance ngẫu nhiên n=16 density đã đạt mean 0,976–0,996 tùy ngân sách nên liệt kê seed 1 chỉ mua thêm ~0,01 tỉ số với giá query gấp 11–15 lần (655–1.606 so 59–110), seed 2 ở n=20 tốn 18.192 query gấp 7,9 lần seed 1; lazy greedy chọn giống hệt density với khoảng một nửa query (n=160: 691 so 2.015); threshold một lượt quét chỉ tốn ~20 query nhưng mean 0,869 và spread theo thứ tự quét 0,163, lưới đoán OPT 8 tau tốn 138 query vẫn thua density (0,907 so 0,983); nhiễu oracle sigma=1 kéo mean 0,982 xuống 0,901, lặp query 4 lần lấy trung bình cứu về 0,948 với giá query gấp ~3,8 lần (mô phỏng arXiv:2612.21633) |
 | v0.98.0 | (1,2)-TSP k-Opt: chi phí tour = n + số cạnh 2 nên tỉ lệ là đếm cạnh 2 thừa — 2-Opt kẹt tỉ lệ 1,1033 ở n=50 p=0,02 trồng chu trình (t thừa tăng tuyến tính, không pha loãng), 3-Opt gỡ t thừa 2,70 xuống 1,00 ở n=30 nhưng tốn 236.113 evaluation gấp ~45 lần 2-Opt; escalate 2→3 rẻ hơn 3-Opt trực tiếp ~10 lần, ILS double-bridge + 2-Opt đạt t 0,60 với 13.756 evaluation thắng cả hai; săn bẫy hill-climbing chỉ tìm được t thừa 3 cố định cho 2-Opt trong khi instance ngẫu nhiên thang lớn đã thừa mean 5,17 (mô phỏng arXiv:2612.22863) |
 | v0.99.0 | Steiner tree: trên họ sao chặt MST/SPH/GW (cả moat đối xứng lẫn có gốc) tiến tới tỉ lệ 2 (1,9256 ở k=40) trong khi 1-Steiner tối ưu đúng và cận dual chỉ cách OPT 1/2; trên instance ngẫu nhiên tỉ lệ thật của MST chỉ mean 1,007–1,040 (0% vượt ln 4) nhưng chứng nhận dual phình tới mean 1,5860 ở k=9 — khoảng cách tới ln 4 nằm ở cận dưới chứ không ở cây tìm được; moat đối xứng trùng MST từng instance, GW có gốc tệ hơn (max 1,4056), bounded-component LS cần K=4 mới gỡ họ hai tâm và không thắng 1-Steiner trên họ ngẫu nhiên (mô phỏng arXiv:2612.21415) |
+| v1.0.0 | d-clique unit disk: ball bán kính floor(d/2) thua OPT theo tính chẵn lẻ — bẫy hai cụm nối chuỗi cho tỉ lệ đúng 1,000 khi d chẵn và tiến tới 2 khi d lẻ (1,968 ở d=3, k=60), vòng tròn đường kính đúng bằng d đẩy tỉ lệ lên 2,86 (d=3, r=1,0) và 1,85 (d=2, r=0,65), xa dưới mốc chứng minh 13,2/250,8 của paper; trên instance ngẫu nhiên n=40 ball mean 1,000–1,025 khi d chẵn nhưng 1,285–1,599 khi d lẻ, hợp hai ball tâm kề nhau gỡ phần lớn phía lẻ (mean còn 1,000–1,152) và greedy expansion từ từng đỉnh tối ưu trên mọi instance ngẫu nhiên/cấu trúc đã thử trừ một ca cụm vòng 1,03 — nhưng greedy đắt gấp ~850 lần ball ở n=800 còn ball/two-ball chỉ tốn vài chục ms sau ma trận khoảng cách; đồ thị liên thuộc mặt phẳng xạ ảnh cho tỉ lệ ball 1,75→10,23 khi q=2→11 (~sqrt(n), cấu hình đồ thị tổng quát mà hình học unit disk cấm), ceil-ball prune kẹt đúng bằng ball ở đó (mô phỏng arXiv:2612.23285) |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>99 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>100 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -318,6 +320,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.97.0 | [Submodular knapsack: tỉ lệ 1-1/e tốn bao nhiêu value query, bẫy mật độ và giá của liệt kê seed (mô phỏng arXiv:2612.21633)](docs/GHI-CHU-CHI-TIET.md#v0970--submodular-knapsack-tỉ-lệ-1-1e-tốn-bao-nhiêu-value-query-bẫy-mật-độ-và-giá-của-liệt-kê-seed-mô-phỏng-arxiv261221633) |
 | v0.98.0 | [(1,2)-TSP k-Opt: tỉ lệ 11/10 sống ở đồ thị thưa, ILS rẻ hơn lân cận lớn (mô phỏng arXiv:2612.22863)](docs/GHI-CHU-CHI-TIET.md#v0980--12-tsp-k-opt-tỉ-lệ-1110-sống-ở-đồ-thị-thưa-ils-rẻ-hơn-lân-cận-lớn-mô-phỏng-arxiv261222863) |
 | v0.99.0 | [Steiner tree: rào ln 4, moat đối xứng trùng MST và 1-Steiner gần tối ưu (mô phỏng arXiv:2612.21415)](docs/GHI-CHU-CHI-TIET.md#v0990--steiner-tree-rào-ln-4-moat-đối-xứng-trùng-mst-và-1-steiner-gần-tối-ưu-mô-phỏng-arxiv261221415) |
+| v1.0.0 | [d-clique unit disk: ball floor(d/2) thua theo tính chẵn lẻ, greedy gần như luôn tối ưu (mô phỏng arXiv:2612.23285)](docs/GHI-CHU-CHI-TIET.md#v100--d-clique-unit-disk-ball-floord2-thua-theo-tính-chẵn-lẻ-greedy-gần-như-luôn-tối-ưu-mô-phỏng-arxiv261223285) |
 
 </details>
 
