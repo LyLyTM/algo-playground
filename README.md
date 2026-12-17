@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.97.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.779-2ea44f)
+![version](https://img.shields.io/badge/version-0.98.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.805-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **97 phiên bản** (v0.1.0 → v0.97.0), **90 module**, **1.779 test**, **96 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **98 phiên bản** (v0.1.0 → v0.98.0), **91 module**, **1.805 test**, **97 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 97 versions, 90 modules, 1,779 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 98 versions, 91 modules, 1,805 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.757 test unittest)
+# Chạy toàn bộ test (1.783 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -162,6 +162,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`line_aggregation.py`](algo_playground/line_aggregation.py) | Online line aggregation: phục vụ một phần cứu yêu cầu xa kiên nhẫn nhưng thang vị trí đồng thời đẩy tỉ số tới 2(1+alpha), mở rộng độ dài chuyến sửa thang mà không phá đợt khẩn cấp (mô phỏng arXiv:2612.21614) |
 | [`light_rf.py`](algo_playground/light_rf.py) | lightRF: gradient descent trên soft-split sigmoid tìm điểm chia CART, tỉ số gain tiến tới 1 theo n nhưng GD toàn dữ liệu đắt gấp 36 lần quét exhaustive theo point-evaluation — binning 32 bin mới là bản rẻ thật (mô phỏng arXiv:2612.10101) |
 | [`submodular_knapsack.py`](algo_playground/submodular_knapsack.py) | Submodular knapsack: tỉ lệ 1-1/e tốn bao nhiêu value query — density greedy sụp ở bẫy mật độ/liệt kê, lazy chọn y hệt với ~1/2 query, threshold rẻ query nhưng nhạy thứ tự (mô phỏng arXiv:2612.21633) |
+| [`tsp12_kopt.py`](algo_playground/tsp12_kopt.py) | (1,2)-TSP k-Opt: 2-Opt kẹt tỉ lệ ~1,10 trên đồ thị thưa trồng chu trình, 3-Opt gỡ gần hết với giá evaluation gấp ~45 lần, ILS double-bridge rẻ hơn lân cận lớn (mô phỏng arXiv:2612.22863) |
 
 ## Phát hiện nổi bật
 
@@ -207,11 +208,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.95.0 | Online line aggregation: ngưỡng tích lũy chờ phục vụ một phần (prefix gần) cứu yêu cầu xa kiên nhẫn khỏi bị kéo theo đợt gần khẩn cấp (tỉ số 1,536 so phục vụ tất cả 4,213 khi far_w=0,01) nhưng thang vị trí đồng thời 1,2,4,... làm mỗi bậc trả một chuyến riêng, tỉ số dạng đóng (1+alpha)(2^K-1)/2^(K-1) tiến tới 2(1+alpha) — alpha=1 chạm cận dưới 4 của paper; mở rộng độ dài chuyến theo factor 4 hoặc theta=0,25 sửa thang (2,988→1,887/1,520 ở K=8, alpha=0,5) mà không đổi ca xa kiên nhẫn, worst trên 7 họ instance 2,988→1,625; deadline từng yêu cầu bỏ qua số lượng đang chờ nên thua trickle dày (3,384), alpha ngẫu nhiên không giúp vì chi phí gần tuyến tính theo alpha trên các họ này (mô phỏng arXiv:2612.21614) |
 | v0.96.0 | lightRF: gradient descent trên soft-split sigmoid tìm điểm chia CART đạt tỉ số gain 0,949/0,983/0,990 ở n=200/2.000/8.000 (sai số ngưỡng 0,022→0,002) đúng tinh thần nhất quán CUSUM của paper, nhưng đếm point-evaluation thì GD toàn dữ liệu tốn 286.933 so 7.999 candidate exhaustive ở n=8.000 — đắt gấp 36 lần, nguồn tăng tốc thật phải là binning/subsample/vector hóa chứ không phải bản thân gradient; binning 32 bin đạt 0,987 với 9.175 eval (rẻ hơn GD toàn dữ liệu 31 lần, ngang exhaustive) và thắng subsample ở cùng chi phí (m=250: 0,952 với 7.825 eval); bandwidth tối ưu h≈0,005 ở n=2.000, h quá nhỏ kẹt đỉnh nhiễu (min 0,606), h lớn chệch hệ thống; bump hai change-point có hai bồn GD (0,479 so 0,927) multi-start chọn đúng bồn nhưng trần soft-split vẫn dưới exhaustive; chọn feature theo gain subsample sụp winner's curse ở tín hiệu yếu (jump=0,25, d=20: đúng 4/10 so exhaustive 10/10); gain null exhaustive tăng chậm 4,67→6,24 khi n 200→8.000 (mô phỏng arXiv:2612.10101) |
 | v0.97.0 | Submodular knapsack: density greedy không có bảo đảm nào nếu đứng một mình — bẫy mật độ đưa tỉ số về 2·eps (0,020 ở eps=0,01), thêm best singleton cứu bẫy đó nhưng vẫn kẹt 0,520 ở bẫy cần liệt kê seed, trong khi instance chặt unit-cost cho tỉ số đúng dạng đóng 1-(1-1/k)^k tiến về 1-1/e (0,636 ở k=50); trên instance ngẫu nhiên n=16 density đã đạt mean 0,976–0,996 tùy ngân sách nên liệt kê seed 1 chỉ mua thêm ~0,01 tỉ số với giá query gấp 11–15 lần (655–1.606 so 59–110), seed 2 ở n=20 tốn 18.192 query gấp 7,9 lần seed 1; lazy greedy chọn giống hệt density với khoảng một nửa query (n=160: 691 so 2.015); threshold một lượt quét chỉ tốn ~20 query nhưng mean 0,869 và spread theo thứ tự quét 0,163, lưới đoán OPT 8 tau tốn 138 query vẫn thua density (0,907 so 0,983); nhiễu oracle sigma=1 kéo mean 0,982 xuống 0,901, lặp query 4 lần lấy trung bình cứu về 0,948 với giá query gấp ~3,8 lần (mô phỏng arXiv:2612.21633) |
+| v0.98.0 | (1,2)-TSP k-Opt: chi phí tour = n + số cạnh 2 nên tỉ lệ là đếm cạnh 2 thừa — 2-Opt kẹt tỉ lệ 1,1033 ở n=50 p=0,02 trồng chu trình (t thừa tăng tuyến tính, không pha loãng), 3-Opt gỡ t thừa 2,70 xuống 1,00 ở n=30 nhưng tốn 236.113 evaluation gấp ~45 lần 2-Opt; escalate 2→3 rẻ hơn 3-Opt trực tiếp ~10 lần, ILS double-bridge + 2-Opt đạt t 0,60 với 13.756 evaluation thắng cả hai; săn bẫy hill-climbing chỉ tìm được t thừa 3 cố định cho 2-Opt trong khi instance ngẫu nhiên thang lớn đã thừa mean 5,17 (mô phỏng arXiv:2612.22863) |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>97 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>98 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -312,6 +314,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.95.0 | [Online line aggregation: phục vụ một phần, thang vị trí và mở rộng độ dài chuyến (mô phỏng arXiv:2612.21614)](docs/GHI-CHU-CHI-TIET.md#v0950--online-line-aggregation-phục-vụ-một-phần-thang-vị-trí-và-mở-rộng-độ-dài-chuyến-mô-phỏng-arxiv261221614) |
 | v0.96.0 | [lightRF: gradient descent soft-split tìm điểm chia CART, binning mới là bản rẻ thật (mô phỏng arXiv:2612.10101)](docs/GHI-CHU-CHI-TIET.md#v0960--lightrf-gradient-descent-soft-split-tìm-điểm-chia-cart-binning-mới-là-bản-rẻ-thật-mô-phỏng-arxiv261210101) |
 | v0.97.0 | [Submodular knapsack: tỉ lệ 1-1/e tốn bao nhiêu value query, bẫy mật độ và giá của liệt kê seed (mô phỏng arXiv:2612.21633)](docs/GHI-CHU-CHI-TIET.md#v0970--submodular-knapsack-tỉ-lệ-1-1e-tốn-bao-nhiêu-value-query-bẫy-mật-độ-và-giá-của-liệt-kê-seed-mô-phỏng-arxiv261221633) |
+| v0.98.0 | [(1,2)-TSP k-Opt: tỉ lệ 11/10 sống ở đồ thị thưa, ILS rẻ hơn lân cận lớn (mô phỏng arXiv:2612.22863)](docs/GHI-CHU-CHI-TIET.md#v0980--12-tsp-k-opt-tỉ-lệ-1110-sống-ở-đồ-thị-thưa-ils-rẻ-hơn-lân-cận-lớn-mô-phỏng-arxiv261222863) |
 
 </details>
 
