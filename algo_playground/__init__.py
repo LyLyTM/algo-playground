@@ -40,6 +40,7 @@ from .graph import (
     zero_one_bfs,
 )
 from .probabilistic import BloomFilter, CountSketch, HyperLogLog
+from .fibonacci_heap import FibonacciHeap, FibonacciHeapStats
 from .fm_index import FMIndex, bwt_inverse, bwt_transform
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
@@ -52,7 +53,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.23.0"
+__version__ = "0.24.0"
 
 __all__ = [
     "ARCCache",
@@ -106,6 +107,8 @@ __all__ = [
     "simulate",
     "SortStats",
     "FMIndex",
+    "FibonacciHeap",
+    "FibonacciHeapStats",
     "RIndex",
     "SuffixArray",
     "SuffixAutomaton",
