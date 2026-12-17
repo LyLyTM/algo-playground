@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.84.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.430-2ea44f)
+![version](https://img.shields.io/badge/version-0.85.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.457-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **84 phiên bản** (v0.1.0 → v0.84.0), **77 module**, **1.430 test**, **83 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **85 phiên bản** (v0.1.0 → v0.85.0), **78 module**, **1.457 test**, **84 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 84 versions, 77 modules, 1,430 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 85 versions, 78 modules, 1,457 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -150,6 +150,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`coupled_decay.py`](algo_playground/coupled_decay.py) | Coupled weight decay trong Adam: tham số im lặng suy giảm theo lr, không theo lambda |
 | [`k_of_n.py`](algo_playground/k_of_n.py) | Kiểm tra tuần tự k-of-n semi-bandit: DP tối ưu chính xác, không đơn điệu theo p, plug-in đóng băng |
 | [`rebase_routing.py`](algo_playground/rebase_routing.py) | Rebase exact route reuse: bound Cauchy theo reference, pool reference retire bằng tam giác, lookahead lãng phí |
+| [`counterfactual_influence.py`](algo_playground/counterfactual_influence.py) | Circuit influence routing: JSD biên mù trước cặp XOR, paired flip thấy, probe plug-in chệch dương |
 
 ## Phát hiện nổi bật
 
@@ -181,6 +182,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.82.0 | Batch greedy weakly modular: bảo đảm có curvature khôi phục tối ưu cho modular (cũ kẹt 1-1/e), nhưng gamma/eta toàn cục lỏng tới mức bound 0,18–0,73 nằm dưới cả kỳ vọng ngẫu nhiên 0,76–0,87; clone redundancy làm batch một phát sụp 0,218 OPT trong khi tuần tự tối ưu, bẫy synergy alpha=0 mù mà bound 0,4915 gần chặt với tỉ lệ thật 0,5085, và ước lượng gamma/eta từ mẫu cắm vào công thức cho bảo đảm sai |
 | v0.83.0 | Kiểm tra tuần tự k-of-n: thích ứng thắng thứ tự tĩnh tốt nhất tới 17% ở k giữa (0% ở hai đầu k=1/k=n, nơi c/p và c/(1-p) tối ưu), tăng p_i làm chi phí tối ưu tăng ở 163/200 instance khi k=n vì phá fail-fast, cheapest-first thắng mọi heuristic theo p (1,17 so 2,05), plug-in không khám phá thắng trên instance ngẫu nhiên nhưng đóng băng regret tuyến tính 18,5% ở instance bẫy — lạc quan phải theo giá trị hai đầu, lạc quan một chiều p cao thảm họa khi k=n (52,9 so 11,6) |
 | v0.84.0 | Rebase exact route reuse: pool 4 reference (chunk chấm thật neo lại tại query, reference cũ retire bằng bất đẳng thức tam giác) chấm 38,8/500 chunk mỗi bước chính xác tuyệt đối, thắng re-anchor tốt nhất 49,4 và direct 131,5 — nhưng rebase toàn cục một reference đi vòng chấm 340/bước, lookahead chấm trước làm tổng tăng 7.765→10.271 mà bước đắt nhất không giảm, và thành phần chung của key phình bound 51→221 chunk trong khi centering (top-k không đổi) kéo về 52 |
+| v0.85.0 | Circuit influence routing: influence chính xác khôi phục 100% bước pivotal so entropy 24,7% (ngang ngẫu nhiên) khi entropy chồng lấp, nhưng một cặp XOR đều làm JSD từng bước của *mọi* bước đúng bằng 0 trong khi paired flip = 1 và influence cặp = ln 2; probe JSD plug-in m=4 khôi phục 46,3% so paired flip cùng ngân sách 85,7% |
 
 ## Toàn bộ phiên bản
 
@@ -273,6 +275,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.82.0 | [Batch greedy weakly modular: curvature cứu bảo đảm 1-1/e (mô phỏng arXiv:2612.22912)](docs/GHI-CHU-CHI-TIET.md#v0820--batch-greedy-weakly-modular-curvature-cứu-bảo-đảm-1-1e-mô-phỏng-arxiv261222912) |
 | v0.83.0 | [Kiểm tra tuần tự k-of-n semi-bandit: thích ứng, không đơn điệu, plug-in đóng băng (mô phỏng arXiv:2612.22510)](docs/GHI-CHU-CHI-TIET.md#v0830--kiểm-tra-tuần-tự-k-of-n-semi-bandit-thích-ứng-không-đơn-điệu-plug-in-đóng-băng-mô-phỏng-arxiv261222510) |
 | v0.84.0 | [Rebase, đừng re-anchor: tái dùng route chính xác khi query trôi (mô phỏng arXiv:2612.23896)](docs/GHI-CHU-CHI-TIET.md#v0840--rebase-đừng-re-anchor-tái-dùng-route-chính-xác-khi-query-trôi-mô-phỏng-arxiv261223896) |
+| v0.85.0 | [Circuit: định tuyến theo ảnh hưởng phản thực và phản ví dụ XOR (mô phỏng arXiv:2612.21581)](docs/GHI-CHU-CHI-TIET.md#v0850--circuit-định-tuyến-theo-ảnh-hưởng-phản-thực-và-phản-ví-dụ-xor-mô-phỏng-arxiv261221581) |
 
 </details>
 
