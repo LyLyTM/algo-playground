@@ -38,6 +38,19 @@ from .false_merge import (
     evaluate as evaluate_false_merge,
     nested_false_merge_probability,
 )
+from .hogwild_kmeans import (
+    KMeansResult,
+    centers_of as kmeans_centers_of,
+    hartigan,
+    hartigan_delta,
+    hogwild,
+    hogwild_in_order,
+    lloyd,
+    make_blobs,
+    nmi,
+    random_labels,
+    sse as kmeans_sse,
+)
 from .btree import BTreeMap
 from .euler_tour_tree import ComponentAggregate, EulerTourTree
 from .dynamic_connectivity import RollbackDSU, solve_offline
@@ -320,9 +333,20 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.44.0"
+__version__ = "0.47.0"
 
 __all__ = [
+    "KMeansResult",
+    "hartigan",
+    "hartigan_delta",
+    "hogwild",
+    "hogwild_in_order",
+    "kmeans_centers_of",
+    "kmeans_sse",
+    "lloyd",
+    "make_blobs",
+    "nmi",
+    "random_labels",
     "HydraPeer",
     "HydraResult",
     "HydraShard",
