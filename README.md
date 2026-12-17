@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.88.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.543-2ea44f)
+![version](https://img.shields.io/badge/version-0.89.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.570-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **88 phiên bản** (v0.1.0 → v0.88.0), **81 module**, **1.543 test**, **87 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **89 phiên bản** (v0.1.0 → v0.89.0), **82 module**, **1.570 test**, **88 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 88 versions, 81 modules, 1,543 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 89 versions, 82 modules, 1,570 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -101,6 +101,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`iqp_born.py`](algo_playground/iqp_born.py) | IQP Born machine đã huấn luyện: sampler cổ điển dạng đóng, moment parity và parity toàn cục |
 | [`likelihood_decomp.py`](algo_playground/likelihood_decomp.py) | Phân rã likelihood format/confidence/bias/knowledge: đẳng thức telescoping và tính không duy nhất của nó |
 | [`routing_mirage.py`](algo_playground/routing_mirage.py) | Ảo ảnh định tuyến LLM: lợi ích biểu kiến 8,81 điểm % của hai mô hình giống hệt, thêm mô hình hại giá trị thật, regret nhận diện hình bướu |
+| [`saccade_forensics.py`](algo_playground/saccade_forensics.py) | Micro-saccadic forensics: dịch 1 pixel đo độ cong đặc trưng, probing chuyển giao qua loại chỉnh sửa chưa thấy còn khung tĩnh sụp |
 | [`weakly_modular.py`](algo_playground/weakly_modular.py) | Batch greedy weakly modular: curvature alpha, tỉ số gamma/eta tính chính xác, bảo đảm (1/alpha)(1-e^{-alpha·gamma·eta}) |
 | [`moe_routing.py`](algo_playground/moe_routing.py) | Định tuyến Mixture-of-Experts: token-choice, expert-choice, bias cân bằng |
 | [`hotswap.py`](algo_playground/hotswap.py) | Cắt token thị giác và kích hoạt lại token cold |
@@ -188,11 +189,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.86.0 | GD dưới PL: bước tối ưu strongly convex gamma*=2/(L+mu) luôn nằm trong regime giữa mà bảo đảm chặt chưa bao phủ; hai biên regime được bảo đảm cho cùng rate (1-1/kappa)^2 (đắt gấp đôi số bước khi kappa lớn) nhưng sàn nhiễu gradient chênh 11 lần, và không họ PL phi lồi nào đo được vượt công thức strongly convex kể cả ở regime giữa |
 | v0.87.0 | Smoothed online learning: switching cost L1 tạo vùng chết (dao động dưới 2c/a oracle đứng yên tuyệt đối), ramp đơn điệu không trễ nhưng cú nhảy bị co chiều cao soft-threshold D−c/(a·n); regret tĩnh quadratic giữ thang log (2,2→3,1 khi T 250→16.000) trong khi absolute thang sqrt (12,3→60,8), nhưng EW phạt di chuyển đuổi nhiễu Rademacher thua cả đứng yên (1.463–2.236 so 1.000) và dynamic regret theo P_T dốc ~1,0 với tuning cố định |
 | v0.88.0 | Routing mirage: hai mô hình giống hệt p=0,5 đánh giá 10 lần/task cho lợi ích biểu kiến đúng 8,81 điểm % (46189/524288) dù lợi ích thật 0; thêm clone tệ hơn làm điểm biểu kiến tăng 0,60→0,88 trong khi giá trị thật giảm 0,60→0,552, ngân sách cố định thì ảo ảnh bão hòa trần 0,5; trừ mirage null sửa quá tay khi chuyên biệt hóa thật (0,114 so fresh 0,189 ở d=0,2), regret nhận diện đỉnh ở delta trung gian và delta=0,02 cần 3.381 lần đánh giá/mô hình để chọn sai dưới 5% |
+| v0.89.0 | Micro-saccadic forensics: đáp ứng căn chỉnh của encoder tuyến tính là đạo hàm bậc hai chính xác (shift chẵn/stride-1 mù tuyệt đối, shift lẻ mọi cỡ cho cùng đáp ứng ở stride 2); ngưỡng STATIC hiệu chuẩn trên blur F1 0,939 sụp còn 0,014–0,054 ở loại sửa chưa thấy trong khi PROBE giữ 0,331–0,588, nhưng kernel lowpass giết tín hiệu noise/quantize và sửa giữ nguyên độ cong (contrast/dịch pha/swap cùng phổ) là điểm mù cấu trúc |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>88 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>89 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -284,6 +286,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.86.0 | [GD dưới PL: bước tối ưu nằm trong regime giữa chưa bảo đảm (mô phỏng arXiv:2612.26582)](docs/GHI-CHU-CHI-TIET.md#v0860--gd-dưới-pl-bước-tối-ưu-nằm-trong-regime-giữa-chưa-bảo-đảm-mô-phỏng-arxiv261226582) |
 | v0.87.0 | [Smoothed online learning: vùng chết, nhảy co chiều cao, regret log vs sqrt (mô phỏng arXiv:2612.24094)](docs/GHI-CHU-CHI-TIET.md#v0870--smoothed-online-learning-vùng-chết-nhảy-co-chiều-cao-regret-log-vs-sqrt-mô-phỏng-arxiv261224094) |
 | v0.88.0 | [Routing mirage: 8,81 điểm % ảo ảnh và ba rào cản định tuyến (mô phỏng arXiv:2612.26120)](docs/GHI-CHU-CHI-TIET.md#v0880--routing-mirage-881-điểm--ảo-ảnh-và-ba-rào-cản-định-tuyến-mô-phỏng-arxiv261226120) |
+| v0.89.0 | [Micro-saccadic forensics: probing độ cong chuyển giao, khung tĩnh sụp (mô phỏng arXiv:2612.26024)](docs/GHI-CHU-CHI-TIET.md#v0890--micro-saccadic-forensics-probing-độ-cong-chuyển-giao-khung-tĩnh-sụp-mô-phỏng-arxiv261226024) |
 
 </details>
 
