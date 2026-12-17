@@ -120,6 +120,15 @@ from .canopy import (
     random_selection,
     retained_mass,
 )
+from .exactly_once import (
+    RunMetrics,
+    Sink,
+    WorkflowTask,
+    enumerate_single_crashes,
+    generate_chain,
+    generate_layered_dag,
+    run_workflow,
+)
 from .dime_memory import (
     DistilledMemory,
     GlobalBandit,
@@ -141,9 +150,16 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.33.0"
+__version__ = "0.34.0"
 
 __all__ = [
+    "run_workflow",
+    "generate_layered_dag",
+    "generate_chain",
+    "enumerate_single_crashes",
+    "WorkflowTask",
+    "Sink",
+    "RunMetrics",
     "ARCCache",
     "Disturbance",
     "EpisodeConfig",
