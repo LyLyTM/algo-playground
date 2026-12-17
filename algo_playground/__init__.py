@@ -76,6 +76,18 @@ from .speculative import (
     speedup,
     tv_distance,
 )
+from .action_horizon import (
+    Aggregate as HorizonAggregate,
+    Disturbance,
+    EpisodeConfig,
+    EpisodeResult,
+    Policy as HorizonPolicy,
+    generate_disturbances,
+    pareto_frontier,
+    run_episode,
+    should_replan,
+    simulate_horizon,
+)
 from .fm_index import FMIndex, bwt_inverse, bwt_transform
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
@@ -88,10 +100,15 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.28.0"
+__version__ = "0.29.0"
 
 __all__ = [
     "ARCCache",
+    "Disturbance",
+    "EpisodeConfig",
+    "EpisodeResult",
+    "HorizonAggregate",
+    "HorizonPolicy",
     "AdaptiveWindowTinyLFUCache",
     "AhoCorasick",
     "BeladyCache",
@@ -193,5 +210,10 @@ __all__ = [
     "speculative_round_iid",
     "speedup",
     "tv_distance",
+    "generate_disturbances",
+    "pareto_frontier",
+    "run_episode",
+    "should_replan",
+    "simulate_horizon",
     "__version__",
 ]
