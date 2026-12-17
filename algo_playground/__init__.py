@@ -653,9 +653,32 @@ from .conformal_leakage import (
     prediction_set,
 )
 
-__version__ = "0.65.0"
+from .delay_cliff import (
+    Report as DelayReport,
+    dare_residual,
+    integrator_k_max,
+    lqr_gain,
+    mean_cost as mean_delay_cost,
+    poly_roots,
+    scalar_k_window,
+    scalar_spectral_radius,
+    simulate as simulate_delay,
+    step_state,
+)
+
+__version__ = "0.66.0"
 
 __all__ = [
+    "DelayReport",
+    "dare_residual",
+    "integrator_k_max",
+    "lqr_gain",
+    "mean_delay_cost",
+    "poly_roots",
+    "scalar_k_window",
+    "scalar_spectral_radius",
+    "simulate_delay",
+    "step_state",
     "ConformalExample",
     "ConformalReport",
     "MondrianReport",
