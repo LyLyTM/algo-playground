@@ -511,7 +511,27 @@ from .retree import (
     verify_round,
 )
 
-__version__ = "0.58.0"
+from .lut_knots import (
+    LutErrors,
+    SegmentCosts,
+    allocate_axes,
+    axis_error_curve,
+    curvature,
+    evaluate_knots,
+    floored_weights,
+    interpolate,
+    knots_density,
+    knots_dp,
+    knots_greedy,
+    knots_uniform,
+    lut_function,
+    make_grid,
+    storage_bytes,
+    uniform_storage_bytes,
+    usage_weights,
+)
+
+__version__ = "0.59.0"
 
 __all__ = [
     "PenumbraScene",
@@ -906,4 +926,21 @@ __all__ = [
     "simulate_unknown_tolerance",
     "stationary_stats",
     "value_iteration",
+    "LutErrors",
+    "SegmentCosts",
+    "allocate_axes",
+    "axis_error_curve",
+    "curvature",
+    "evaluate_knots",
+    "floored_weights",
+    "interpolate",
+    "knots_density",
+    "knots_dp",
+    "knots_greedy",
+    "knots_uniform",
+    "lut_function",
+    "make_grid",
+    "storage_bytes",
+    "uniform_storage_bytes",
+    "usage_weights",
 ]
