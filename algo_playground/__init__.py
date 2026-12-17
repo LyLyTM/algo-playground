@@ -579,9 +579,42 @@ from .kalman_spline import (
     uniform_design,
 )
 
-__version__ = "0.61.0"
+from .focused_masking import (
+    Population as MaskPopulation,
+    allocate_clip_lose,
+    allocate_oracle as allocate_mask_oracle,
+    allocate_proportional as allocate_mask_proportional,
+    allocate_topk as allocate_mask_topk,
+    allocate_uniform as allocate_mask_uniform,
+    gain_by_group as mask_gain_by_group,
+    make_population as make_mask_population,
+    marginal_gain as mask_marginal_gain,
+    mix_allocations as mix_mask_allocations,
+    noisy_prior as noisy_mask_prior,
+    run_epochs as run_mask_epochs,
+    shifted_prior as shifted_mask_prior,
+    total_gain as mask_total_gain,
+    type_only_prior as type_only_mask_prior,
+)
+
+__version__ = "0.62.0"
 
 __all__ = [
+    "MaskPopulation",
+    "allocate_clip_lose",
+    "allocate_mask_oracle",
+    "allocate_mask_proportional",
+    "allocate_mask_topk",
+    "allocate_mask_uniform",
+    "mask_gain_by_group",
+    "make_mask_population",
+    "mask_marginal_gain",
+    "mix_mask_allocations",
+    "noisy_mask_prior",
+    "run_mask_epochs",
+    "shifted_mask_prior",
+    "mask_total_gain",
+    "type_only_mask_prior",
     "PenumbraScene",
     "PenumbraSelection",
     "interval_stats",
