@@ -245,6 +245,27 @@ from .rigid_pe import (
     transform_token,
 )
 from .r_index import RIndex
+from .robo_prm import (
+    Candidate as PrmCandidate,
+)
+from .robo_prm import (
+    Group as PrmGroup,
+)
+from .robo_prm import (
+    closed_loop as prm_closed_loop,
+)
+from .robo_prm import (
+    evaluate as prm_evaluate,
+)
+from .robo_prm import (
+    evaluate_random as prm_evaluate_random,
+)
+from .robo_prm import (
+    make_groups as make_prm_groups,
+)
+from .robo_prm import (
+    train_scorer,
+)
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
 from .string_search import (
@@ -255,9 +276,16 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.41.0"
+__version__ = "0.43.0"
 
 __all__ = [
+    "PrmCandidate",
+    "PrmGroup",
+    "make_prm_groups",
+    "prm_closed_loop",
+    "prm_evaluate",
+    "prm_evaluate_random",
+    "train_scorer",
     "AffineAdapter",
     "Denoiser",
     "Unit",
