@@ -139,6 +139,16 @@ from .dime_memory import (
     generate_stream,
     run_stream,
 )
+from .incremental import (
+    EngineStats,
+    FullRecomputeEngine,
+    IncrementalEngine,
+    SequenceModel,
+    checkpoint_cost,
+    generate_tokens,
+    optimal_checkpoint_interval,
+    stale_edit_error,
+)
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
@@ -150,9 +160,17 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.34.0"
+__version__ = "0.35.0"
 
 __all__ = [
+    "EngineStats",
+    "FullRecomputeEngine",
+    "IncrementalEngine",
+    "SequenceModel",
+    "checkpoint_cost",
+    "generate_tokens",
+    "optimal_checkpoint_interval",
+    "stale_edit_error",
     "run_workflow",
     "generate_layered_dag",
     "generate_chain",
