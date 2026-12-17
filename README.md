@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.90.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.596-2ea44f)
+![version](https://img.shields.io/badge/version-0.91.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.623-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **90 phiên bản** (v0.1.0 → v0.90.0), **83 module**, **1.596 test**, **89 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **91 phiên bản** (v0.1.0 → v0.91.0), **84 module**, **1.623 test**, **90 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 90 versions, 83 modules, 1,596 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 91 versions, 84 modules, 1,623 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.574 test unittest)
+# Chạy toàn bộ test (1.601 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -103,6 +103,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`routing_mirage.py`](algo_playground/routing_mirage.py) | Ảo ảnh định tuyến LLM: lợi ích biểu kiến 8,81 điểm % của hai mô hình giống hệt, thêm mô hình hại giá trị thật, regret nhận diện hình bướu |
 | [`saccade_forensics.py`](algo_playground/saccade_forensics.py) | Micro-saccadic forensics: dịch 1 pixel đo độ cong đặc trưng, probing chuyển giao qua loại chỉnh sửa chưa thấy còn khung tĩnh sụp |
 | [`combinatorial_bandits.py`](algo_playground/combinatorial_bandits.py) | Bandit tổ hợp feasible linearization: lượng không khả thi không nhận diện được, estimator hệ số lấy mẫu, khám phá kiếm reward nên alpha'-regret bị chặn |
+| [`stochastic_matching.py`](algo_playground/stochastic_matching.py) | Matching ngẫu nhiên có trọng số: ngân sách truy vấn Theta(1/p), hợp matching mẫu sụp theo r·p, cạnh cầu hiếm giết heuristic theo điểm |
 | [`weakly_modular.py`](algo_playground/weakly_modular.py) | Batch greedy weakly modular: curvature alpha, tỉ số gamma/eta tính chính xác, bảo đảm (1/alpha)(1-e^{-alpha·gamma·eta}) |
 | [`moe_routing.py`](algo_playground/moe_routing.py) | Định tuyến Mixture-of-Experts: token-choice, expert-choice, bias cân bằng |
 | [`hotswap.py`](algo_playground/hotswap.py) | Cắt token thị giác và kích hoạt lại token cold |
@@ -193,10 +194,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.89.0 | Micro-saccadic forensics: đáp ứng căn chỉnh của encoder tuyến tính là đạo hàm bậc hai chính xác (shift chẵn/stride-1 mù tuyệt đối, shift lẻ mọi cỡ cho cùng đáp ứng ở stride 2); ngưỡng STATIC hiệu chuẩn trên blur F1 0,939 sụp còn 0,014–0,054 ở loại sửa chưa thấy trong khi PROBE giữ 0,331–0,588, nhưng kernel lowpass giết tín hiệu noise/quantize và sửa giữ nguyên độ cong (contrast/dịch pha/swap cùng phổ) là điểm mù cấu trúc |
 | v0.90.0 | Bandit tổ hợp: hai coverage trùng mọi tập khả thi |S|<=k nhưng marginal item thứ k+1 là 2, 1 hoặc 0 — lượng không khả thi không nhận diện được từ một lần chơi khả thi; estimator lượng tuyến tính khả thi với q đều trên 220 tập phình moment bậc hai đúng 220 lần so q tối ưu; plug-in UCB theo item (n tham số) regret T=8000 là 58–105 so EXP3 trên 220 tập 1.415–2.801 và full-info Hedge 208; commit sụp tuyến tính khi đổi pha đối kháng (1.200) còn plug-in thích ứng (37); khám phá epsilon t^-1/3 cho alpha-regret dốc log-log 0,668 nhưng alpha'-regret với alpha' nhỏ hơn bị chặn rồi âm |
 
+| v0.91.0 | Stochastic matching: ngân sách truy vấn mỗi đỉnh Theta(1/p) — sao dạng đóng b cho 95% có b·p→ln 20, b cố định sụp 0,875→0,030 khi p 0,5→0,01; hợp r matching mẫu trên K8/K12 cho tỉ lệ sụp theo tích r·p (rp=1,6: 0,72–0,77 mọi p) nhưng bậc thực dùng xa dưới r (r=60 bậc 2,6 ở instance cầu) và thua greedy theo điểm trên instance ngẫu nhiên; cạnh cầu nặng p=0,05 bị top-p lẫn top-w·p bỏ sót (trần 0,803) trong khi hợp mẫu bắt dần 0,73→0,99 và tập tối ưu ngân sách 1 chứa cầu (0,924) mà greedy marginal oracle bỏ sót; đều hóa/hoán vị p_hat làm tỉ lệ sụp 0,80→0,41/0,35 còn phóng đại p vô hại |
+
 ## Toàn bộ phiên bản
 
 <details>
-<summary>90 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>91 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -290,6 +293,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.88.0 | [Routing mirage: 8,81 điểm % ảo ảnh và ba rào cản định tuyến (mô phỏng arXiv:2612.26120)](docs/GHI-CHU-CHI-TIET.md#v0880--routing-mirage-881-điểm--ảo-ảnh-và-ba-rào-cản-định-tuyến-mô-phỏng-arxiv261226120) |
 | v0.89.0 | [Micro-saccadic forensics: probing độ cong chuyển giao, khung tĩnh sụp (mô phỏng arXiv:2612.26024)](docs/GHI-CHU-CHI-TIET.md#v0890--micro-saccadic-forensics-probing-độ-cong-chuyển-giao-khung-tĩnh-sụp-mô-phỏng-arxiv261226024) |
 | v0.90.0 | [Bandit tổ hợp: tuyến tính hóa khả thi, lượng không khả thi không nhận diện được (mô phỏng arXiv:2612.26992)](docs/GHI-CHU-CHI-TIET.md#v0900--bandit-tổ-hợp-tuyến-tính-hóa-khả-thi-lượng-không-khả-thi-không-nhận-diện-được-mô-phỏng-arxiv261226992) |
+| v0.91.0 | [Stochastic matching: ngân sách truy vấn Theta(1/p), hợp matching mẫu sụp theo r·p (mô phỏng arXiv:2612.26918)](docs/GHI-CHU-CHI-TIET.md#v0910--stochastic-matching-ngân-sách-truy-vấn-theta1p-hợp-matching-mẫu-sụp-theo-rp-mô-phỏng-arxiv261226918) |
 
 </details>
 
