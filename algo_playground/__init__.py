@@ -120,6 +120,16 @@ from .canopy import (
     random_selection,
     retained_mass,
 )
+from .dime_memory import (
+    DistilledMemory,
+    GlobalBandit,
+    OraclePolicy,
+    RawLogMemory,
+    RunReport,
+    Task,
+    generate_stream,
+    run_stream,
+)
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
@@ -131,7 +141,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.32.0"
+__version__ = "0.33.0"
 
 __all__ = [
     "ARCCache",
@@ -271,5 +281,13 @@ __all__ = [
     "output_error",
     "random_selection",
     "retained_mass",
+    "DistilledMemory",
+    "GlobalBandit",
+    "OraclePolicy",
+    "RawLogMemory",
+    "RunReport",
+    "Task",
+    "generate_stream",
+    "run_stream",
     "__version__",
 ]
