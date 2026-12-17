@@ -42,6 +42,18 @@ from .graph import (
 from .probabilistic import BloomFilter, CountSketch, HyperLogLog
 from .fibonacci_heap import FibonacciHeap, FibonacciHeapStats
 from .pairing_heap import PairingHeap, PairingHeapStats
+from .csd_quant import (
+    QuantMetrics,
+    QuantResult,
+    csd_value,
+    csd_weight,
+    is_canonical,
+    quantize_digit_budget,
+    quantize_power_of_two,
+    quantize_ternary,
+    quantize_uniform,
+    to_csd,
+)
 from .multi_agent_echo import Decision, Fact, aggregate, collision_rate, fingerprint, simulate_hidden_profile
 from .fm_index import FMIndex, bwt_inverse, bwt_transform
 from .r_index import RIndex
@@ -55,7 +67,7 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.26.0"
+__version__ = "0.27.0"
 
 __all__ = [
     "ARCCache",
@@ -114,6 +126,16 @@ __all__ = [
     "PairingHeap",
     "PairingHeapStats",
     "Decision",
+    "QuantMetrics",
+    "QuantResult",
+    "csd_value",
+    "csd_weight",
+    "is_canonical",
+    "quantize_digit_budget",
+    "quantize_power_of_two",
+    "quantize_ternary",
+    "quantize_uniform",
+    "to_csd",
     "Fact",
     "aggregate",
     "collision_rate",
