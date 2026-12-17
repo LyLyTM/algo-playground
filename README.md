@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.76.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.234-2ea44f)
+![version](https://img.shields.io/badge/version-0.77.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.262-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **76 phiên bản** (v0.1.0 → v0.76.0), **70 module**, **1.234 test**, **76 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **77 phiên bản** (v0.1.0 → v0.77.0), **71 module**, **1.262 test**, **77 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 76 versions, 70 modules, 1,234 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 77 versions, 71 modules, 1,262 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -24,7 +24,7 @@ Ghi chú chi tiết từng phiên bản — số liệu đầy đủ, phân tíc
 ## Bắt đầu nhanh
 
 ```bash
-# Chạy toàn bộ test (1.212 test unittest)
+# Chạy toàn bộ test (1.240 test unittest)
 python -m unittest discover -s tests
 
 # 22 test pytest-style còn lại
@@ -95,6 +95,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`zero_entropy.py`](algo_playground/zero_entropy.py) | Zero entropy speculative decoding: cố định bit sampling, ghép cặp CDF vs Gumbel, monotone MZE |
 | [`sinkhorn_sss.py`](algo_playground/sinkhorn_sss.py) | Sinkhorn lệch kích thước: Gauss-Seidel theo khối vs minibatch ngẫu nhiên |
 | [`best_of_k.py`](algo_playground/best_of_k.py) | Học Best-of-k từ một bit reward: offset prompt, hòa ẩn, Copeland chống overoptimization |
+| [`draft_gap.py`](algo_playground/draft_gap.py) | Draft the Gap: draft head nghe draw của sampler, paired MSE vs energy distance phân phối |
 | [`moe_routing.py`](algo_playground/moe_routing.py) | Định tuyến Mixture-of-Experts: token-choice, expert-choice, bias cân bằng |
 | [`hotswap.py`](algo_playground/hotswap.py) | Cắt token thị giác và kích hoạt lại token cold |
 | [`canopy.py`](algo_playground/canopy.py) | Sparse attention có chứng nhận bound |
@@ -165,11 +166,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.74.0 | Zero entropy decoding: cố định bit gỡ entropy sampling (draft không điều kiện trùng 0,11 ngay cả khi q=p), nhưng ghép cặp inverse-CDF thứ tự vocab chỉ đạt 0,57 so trần 0,88 — Gumbel-max đạt 0,83 |
 | v0.75.0 | Sinkhorn m=1000, n=20: khối cyclic Gauss-Seidel tới lỗi 1e-6 bằng 386k evals so 660k của full (1,71x), nhưng khối ngẫu nhiên tốn 791k và minibatch ước lượng tổng cột không xuống nổi lỗi 0,023 sau 8M evals |
 | v0.76.0 | Best-of-k một bit: offset prompt sigma_c=10 làm shortfall one-bit 0,626 so two-bit 0,028 (chỉ mất tỉ lệ hòa 95,5%); logistic tuyệt đối ngây thơ thắng one-bit ở mọi sigma_c trong đồ chơi Gaussian |
+| v0.77.0 | Draft the Gap: draft nghe draw thật giảm paired MSE 0,297→0,085 so head không-draw (draw độc lập vọt 0,487), nhưng thua reuse về energy vô điều kiện 0,023 so 0,002 vì tổ hợp tuyến tính lấp thung lũng hai mode; head tanh cứu cả hai |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>76 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>77 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -249,6 +251,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.74.0 | [Zero entropy speculative decoding: cách biểu diễn bit quyết định tốc độ (mô phỏng arXiv:2612.25280)](docs/GHI-CHU-CHI-TIET.md#v0740--zero-entropy-speculative-decoding-cách-biểu-diễn-bit-quyết-định-tốc-độ-mô-phỏng-arxiv261225280) |
 | v0.75.0 | [Sinkhorn lệch kích thước: Gauss-Seidel theo khối thắng, minibatch ngẫu nhiên thua (mô phỏng arXiv:2612.24791)](docs/GHI-CHU-CHI-TIET.md#v0750--sinkhorn-lệch-kích-thước-gauss-seidel-theo-khối-thắng-minibatch-ngẫu-nhiên-thua-mô-phỏng-arxiv261224791) |
 | v0.76.0 | [Học Best-of-k từ một bit: offset prompt giết tín hiệu một-bit, hai-bit chỉ mất tỉ lệ hòa (mô phỏng arXiv:2612.26595)](docs/GHI-CHU-CHI-TIET.md#v0760--học-best-of-k-từ-một-bit-offset-prompt-giết-tín-hiệu-một-bit-hai-bit-chỉ-mất-tỉ-lệ-hòa-mô-phỏng-arxiv261226595) |
+| v0.77.0 | [Draft the Gap: draft head nghe draw của sampler, thắng paired mà thua phân phối (mô phỏng arXiv:2612.26392)](docs/GHI-CHU-CHI-TIET.md#v0770--draft-the-gap-draft-head-nghe-draw-của-sampler-thắng-paired-mà-thua-phân-phối-mô-phỏng-arxiv261226392) |
 
 </details>
 
