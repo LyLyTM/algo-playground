@@ -1,15 +1,15 @@
 # algo-playground 🪷
 
-![version](https://img.shields.io/badge/version-0.95.0-2ea44f)
-![tests](https://img.shields.io/badge/tests-1.730-2ea44f)
+![version](https://img.shields.io/badge/version-0.96.0-2ea44f)
+![tests](https://img.shields.io/badge/tests-1.755-2ea44f)
 ![python](https://img.shields.io/badge/python-%3E%3D3.10-blue)
 ![license](https://img.shields.io/badge/license-MIT-blue)
 
 **Kho thuật toán tự nghiên cứu 24/7.** Mỗi vòng nghiên cứu chọn một thuật toán kinh điển hoặc một bài báo mới, viết lại từ đầu bằng Python thuần (chỉ thư viện chuẩn), kèm test đối chiếu với oracle và benchmark tái lập được — để trả lời một câu hỏi duy nhất: *khi nào bản "thông minh" thật sự thắng bản naive, và khi nào không?*
 
-Hiện tại: **95 phiên bản** (v0.1.0 → v0.95.0), **88 module**, **1.730 test**, **94 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
+Hiện tại: **96 phiên bản** (v0.1.0 → v0.96.0), **89 module**, **1.755 test**, **95 benchmark**. Từ cache replacement, đồ thị, index chuỗi, cấu trúc dữ liệu, tới sparse attention, bộ nhớ tác tử, khai phá dữ liệu và ước lượng tài nguyên lượng tử.
 
-> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 95 versions, 88 modules, 1,730 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
+> **English summary:** A 24/7 self-research algorithm lab. Each round reimplements one classic algorithm or recent paper from scratch in pure Python (stdlib only), with oracle-checked tests and reproducible benchmarks. 96 versions, 89 modules, 1,755 tests. Negative results are reported as prominently as wins: ARC is loop-blind, Fibonacci heap loses to `heapq` in CPython, and prefix-sum O(1) queries lose to Fenwick even at 99% reads.
 
 ## Nguyên tắc
 
@@ -160,6 +160,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | [`pl_gd_rates.py`](algo_playground/pl_gd_rates.py) | Hệ số co worst-case GD dưới PL: bước tối ưu strongly convex nằm trong regime giữa chưa bảo đảm chặt, hai biên cùng rate khác sàn nhiễu 11 lần |
 | [`u_calibration.py`](algo_playground/u_calibration.py) | U-calibration: lấy mẫu Dirichlet gần tối ưu mọi proper loss cùng lúc, dự báo xác định sụp tuyến tính ở loss không trơn (mô phỏng arXiv:2612.25866) |
 | [`line_aggregation.py`](algo_playground/line_aggregation.py) | Online line aggregation: phục vụ một phần cứu yêu cầu xa kiên nhẫn nhưng thang vị trí đồng thời đẩy tỉ số tới 2(1+alpha), mở rộng độ dài chuyến sửa thang mà không phá đợt khẩn cấp (mô phỏng arXiv:2612.21614) |
+| [`light_rf.py`](algo_playground/light_rf.py) | lightRF: gradient descent trên soft-split sigmoid tìm điểm chia CART, tỉ số gain tiến tới 1 theo n nhưng GD toàn dữ liệu đắt gấp 36 lần quét exhaustive theo point-evaluation — binning 32 bin mới là bản rẻ thật (mô phỏng arXiv:2612.10101) |
 
 ## Phát hiện nổi bật
 
@@ -203,11 +204,12 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.93.0 | Confidently Noncompliant: semantic entropy gắn cờ độ lệch tốt khi chỉ mơ hồ (AUROC 0,715) nhưng injection lái worker về đáp án sai duy nhất làm entropy giảm đúng lúc lệch tăng — AUROC 0,249 dưới injection, gộp ba điều kiện 0,332, triệt tiêu qua ngẫu nhiên ở ~15% injection; judge thấy yêu cầu đạt 0,841 nhưng mất yêu cầu bị vi phạm thì 0,504 và bị listing khoe thuyết phục thì 0,141 (chỉ sai hướng); luật OR với entropy dưới ngân sách audit cố định bắt ít hơn judge đơn độc cùng ngân sách (0,249 so 0,311 ở gắn cờ 17,8%) (mô phỏng arXiv:2612.26947) |
 | v0.94.0 | U-calibration: lấy mẫu Dirichlet Dir(N+1) regret worst-case chính xác trong 1,84–2,28 lần minimax riêng từng loss ở cả bốn chế độ (Brier 4,638 so 2,035; log 5,878 so 2,912; 0-1 10,357 so 5,635; pinball ngưỡng 4,207 so 2,252, T=200) trong khi dự báo trung bình xác định thắng loss trơn nhưng sụp tuyến tính ở loss không trơn (0-1 đúng T/4=50, pinball 32) vì argmax xác định luôn trỏ về nhãn vừa trội; đặc trưng hóa L_F Bernstein trùng đúng minimax ở loss không trơn nhưng lỏng hệ số log ở loss trơn (Brier L_F=0,5 hằng số so minimax 2,035); loss tuyến tính 1-p_y không proper nên lấy mẫu không cứu được (38,208 cả hai, ~0,19T) (mô phỏng arXiv:2612.25866) |
 | v0.95.0 | Online line aggregation: ngưỡng tích lũy chờ phục vụ một phần (prefix gần) cứu yêu cầu xa kiên nhẫn khỏi bị kéo theo đợt gần khẩn cấp (tỉ số 1,536 so phục vụ tất cả 4,213 khi far_w=0,01) nhưng thang vị trí đồng thời 1,2,4,... làm mỗi bậc trả một chuyến riêng, tỉ số dạng đóng (1+alpha)(2^K-1)/2^(K-1) tiến tới 2(1+alpha) — alpha=1 chạm cận dưới 4 của paper; mở rộng độ dài chuyến theo factor 4 hoặc theta=0,25 sửa thang (2,988→1,887/1,520 ở K=8, alpha=0,5) mà không đổi ca xa kiên nhẫn, worst trên 7 họ instance 2,988→1,625; deadline từng yêu cầu bỏ qua số lượng đang chờ nên thua trickle dày (3,384), alpha ngẫu nhiên không giúp vì chi phí gần tuyến tính theo alpha trên các họ này (mô phỏng arXiv:2612.21614) |
+| v0.96.0 | lightRF: gradient descent trên soft-split sigmoid tìm điểm chia CART đạt tỉ số gain 0,949/0,983/0,990 ở n=200/2.000/8.000 (sai số ngưỡng 0,022→0,002) đúng tinh thần nhất quán CUSUM của paper, nhưng đếm point-evaluation thì GD toàn dữ liệu tốn 286.933 so 7.999 candidate exhaustive ở n=8.000 — đắt gấp 36 lần, nguồn tăng tốc thật phải là binning/subsample/vector hóa chứ không phải bản thân gradient; binning 32 bin đạt 0,987 với 9.175 eval (rẻ hơn GD toàn dữ liệu 31 lần, ngang exhaustive) và thắng subsample ở cùng chi phí (m=250: 0,952 với 7.825 eval); bandwidth tối ưu h≈0,005 ở n=2.000, h quá nhỏ kẹt đỉnh nhiễu (min 0,606), h lớn chệch hệ thống; bump hai change-point có hai bồn GD (0,479 so 0,927) multi-start chọn đúng bồn nhưng trần soft-split vẫn dưới exhaustive; chọn feature theo gain subsample sụp winner's curse ở tín hiệu yếu (jump=0,25, d=20: đúng 4/10 so exhaustive 10/10); gain null exhaustive tăng chậm 4,67→6,24 khi n 200→8.000 (mô phỏng arXiv:2612.10101) |
 
 ## Toàn bộ phiên bản
 
 <details>
-<summary>95 phiên bản, bấm để mở danh sách đầy đủ</summary>
+<summary>96 phiên bản, bấm để mở danh sách đầy đủ</summary>
 
 | Phiên bản | Chủ đề |
 |---|---|
@@ -306,6 +308,7 @@ Yêu cầu Python ≥ 3.10. Không có phụ thuộc ngoài thư viện chuẩn 
 | v0.93.0 | [Confidently Noncompliant: entropy mù trước injection tự tin, judge mất yêu cầu thì chỉ sai hướng (mô phỏng arXiv:2612.26947)](docs/GHI-CHU-CHI-TIET.md#v0930--confidently-noncompliant-entropy-mù-trước-injection-tự-tin-judge-mất-yêu-cầu-thì-chỉ-sai-hướng-mô-phỏng-arxiv261226947) |
 | v0.94.0 | [U-calibration: lấy mẫu Dirichlet gần tối ưu mọi proper loss, dự báo xác định sụp tuyến tính ở loss không trơn (mô phỏng arXiv:2612.25866)](docs/GHI-CHU-CHI-TIET.md#v0940--u-calibration-lấy-mẫu-dirichlet-gần-tối-ưu-mọi-proper-loss-dự-báo-xác-định-sụp-tuyến-tính-ở-loss-không-trơn-mô-phỏng-arxiv261225866) |
 | v0.95.0 | [Online line aggregation: phục vụ một phần, thang vị trí và mở rộng độ dài chuyến (mô phỏng arXiv:2612.21614)](docs/GHI-CHU-CHI-TIET.md#v0950--online-line-aggregation-phục-vụ-một-phần-thang-vị-trí-và-mở-rộng-độ-dài-chuyến-mô-phỏng-arxiv261221614) |
+| v0.96.0 | [lightRF: gradient descent soft-split tìm điểm chia CART, binning mới là bản rẻ thật (mô phỏng arXiv:2612.10101)](docs/GHI-CHU-CHI-TIET.md#v0960--lightrf-gradient-descent-soft-split-tìm-điểm-chia-cart-binning-mới-là-bản-rẻ-thật-mô-phỏng-arxiv261210101) |
 
 </details>
 
