@@ -564,7 +564,22 @@ from .light_cone import (
     sweep_costs,
     sweep_time,)
 
-__version__ = "0.60.0"
+from .kalman_spline import (
+    clustered_design,
+    diagonal_dynamic_range,
+    exact_solve,
+    fraction_within,
+    kalman_smoother,
+    max_abs_error,
+    normal_equations,
+    objective,
+    process_covariance,
+    solve_normal,
+    transition_matrix,
+    uniform_design,
+)
+
+__version__ = "0.61.0"
 
 __all__ = [
     "PenumbraScene",
@@ -894,6 +909,18 @@ __all__ = [
     "scale_to_l2",
     "superadditivity",
     "__version__",
+    "clustered_design",
+    "diagonal_dynamic_range",
+    "exact_solve",
+    "fraction_within",
+    "kalman_smoother",
+    "max_abs_error",
+    "normal_equations",
+    "objective",
+    "process_covariance",
+    "solve_normal",
+    "transition_matrix",
+    "uniform_design",
     "AdaptPrior",
     "AdaptScene",
     "adaptive_diag_prior",
