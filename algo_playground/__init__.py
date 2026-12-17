@@ -199,6 +199,26 @@ from .tally import (
     make_fact_stream,
     simulate_slots,
 )
+from .elastic_pruning import (
+    AffineAdapter,
+    Denoiser,
+    Unit,
+    endpoint_mse,
+    exhaustive_best_subset,
+    fit_adapter,
+    jacobian_scores,
+    make_contexts,
+    make_denoiser,
+    prefix_set,
+    rank_by_backward_elimination,
+    rank_by_jacobian,
+    rank_by_magnitude,
+    rank_by_position,
+    rank_by_sensitivity,
+    rank_random,
+    schedule_mse,
+    sensitivity_scores,
+)
 from .r_index import RIndex
 from .suffix import SuffixArray, SuffixAutomaton
 from .sorting import SortStats, introsort, radix_sort_int, timsort_lite
@@ -210,9 +230,27 @@ from .string_search import (
     rabin_karp_search,
 )
 
-__version__ = "0.40.0"
+__version__ = "0.41.0"
 
 __all__ = [
+    "AffineAdapter",
+    "Denoiser",
+    "Unit",
+    "endpoint_mse",
+    "exhaustive_best_subset",
+    "fit_adapter",
+    "jacobian_scores",
+    "make_contexts",
+    "make_denoiser",
+    "prefix_set",
+    "rank_by_backward_elimination",
+    "rank_by_jacobian",
+    "rank_by_magnitude",
+    "rank_by_position",
+    "rank_by_sensitivity",
+    "rank_random",
+    "schedule_mse",
+    "sensitivity_scores",
     "HybridState",
     "KVEntry",
     "hybrid_accuracy",
