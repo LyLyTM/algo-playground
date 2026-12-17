@@ -828,9 +828,38 @@ from .zero_entropy import (
     standard_output_dist,
 )
 
-__version__ = "0.74.0"
+from .sinkhorn_sss import (
+    Problem as SinkhornProblem,
+    Result as SinkhornResult,
+    block_sinkhorn,
+    dual_objective,
+    evals_to_tol,
+    full_sinkhorn,
+    make_problem as make_sinkhorn_problem,
+    marginal_error,
+    marginals,
+    minibatch_colsum_estimate,
+    plan as sinkhorn_plan,
+    primal_objective,
+    sss_sinkhorn,
+)
+
+__version__ = "0.75.0"
 
 __all__ = [
+    "SinkhornProblem",
+    "SinkhornResult",
+    "block_sinkhorn",
+    "dual_objective",
+    "evals_to_tol",
+    "full_sinkhorn",
+    "make_sinkhorn_problem",
+    "marginal_error",
+    "marginals",
+    "minibatch_colsum_estimate",
+    "sinkhorn_plan",
+    "primal_objective",
+    "sss_sinkhorn",
     "GenResult",
     "MzeStep",
     "ZeroEntropyScene",

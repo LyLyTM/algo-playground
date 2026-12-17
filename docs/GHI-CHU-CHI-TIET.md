@@ -2494,6 +2494,30 @@ r = generate(make_scene(sigma=0.3, seed=7), 0, [0.42] * 100, mode="ze")  # trùn
 Giới hạn: draft ở đây là target cộng nhiễu, không phải model học điều kiện trên bit như paper (draft học có thể tiến gần ghép cặp tối đa hơn CDF ngây thơ); chuỗi Markov một token ngữ cảnh; chi phí draft tree/verify song song không mô hình hóa, chỉ đếm vòng verify. 20 test mới: chồng lấp dạng đóng đối chiếu Monte Carlo, trần 1-TV mọi thứ tự, q=p điều kiện trùng 1/không điều kiện sum p^2, Gumbel gần trần, bits 0=greedy/bits lớn=overlap, phòng hộ hai chiều, MZE phân phối chính xác đối chiếu MC + TV/entropy/Elogp, phân phối speculative thường bằng p dạng đóng, ZE/uncond/greedy trùng oracle tuyệt đối, MZE bất đẳng thức không vi phạm, công thức token/vòng, bit lệch nhịp sụp về không điều kiện. Tổng 1.186 test pass (1.164 unittest + 22 pytest-style).
 
 
+## v0.75.0 — Sinkhorn lệch kích thước: Gauss-Seidel theo khối thắng, minibatch ngẫu nhiên thua (mô phỏng arXiv:2612.24791)
+
+Paper (Lee, Wang, Kawaguchi, Nitanda, nộp 2026-12-15) xét entropic optimal transport khi cỡ hỗ trợ nguồn m và đích n chênh lệch lớn: mỗi vòng Sinkhorn đầy đủ tốn O(mn) nên prohibitive, semi-stochastic Sinkhorn (SSS) đạt O(min(m, n)·b) mỗi vòng với b là cỡ minibatch, cùng bảo đảm tổng độ phức tạp như Sinkhorn, và gần nghiệm tối ưu đọc được như bản Gauss-Seidel của Sinkhorn (nhận định tác giả công bố trong abstract, chưa tự tái lập thuật toán chính xác của paper). Bản mô phỏng dựng ba biến thể cùng họ trên điểm 2D quanh 5 tâm cụm, C là khoảng cách bình phương, đếm *đánh giá kernel* thay vì vòng: full Sinkhorn (mn/vòng, tổng cột tích lũy cùng lượt quét), khối Gauss-Seidel xác định (cập nhật chính xác f của một khối b hàng, duy trì tổng cột chính xác bằng delta của khối, cập nhật g ngay; bn/bước cộng một lượt quét khởi tạo mn), và SSS minibatch ngây thơ (chuẩn hóa chính xác hàng mẫu, ước lượng tổng cột không chệch hệ số m/b, bước g giảm chấn eta).
+
+```python
+from algo_playground.sinkhorn_sss import make_problem, full_sinkhorn, block_sinkhorn, sss_sinkhorn
+p = make_problem(1000, 20, eps=0.05, seed=0)
+full_sinkhorn(p, tol=1e-6).kernel_evals        # 660000
+block_sinkhorn(p, block=50, tol=1e-6).kernel_evals  # ~391000, gồm khởi tạo
+sss_sinkhorn(p, batch=50, eta=0.2, max_steps=2000).history[-1][1]  # lỗi biên ~0,23
+```
+
+### Benchmark (tái lập: `python benchmarks/bench_sinkhorn_sss.py`, ~17 giây)
+
+- **Khối cyclic thắng full, nhưng chỉ khi tol đủ chặt**: m=1000, n=20, eps=0,05, evals tới lỗi biên 0,1/0,01/0,001/1e-4/1e-6 là full 60k/180k/300k/420k/660k so block50 cyclic 61k/121k/186k/251k/386k — thua ở tol 0,1 vì lượt quét khởi tạo mn=20k chiếm hết lợi thế, thắng 1,49x ở 0,01 và 1,71x ở 1e-6. Cập nhật g sau mỗi khối (20 lần/epoch thay vì 1) là toàn bộ cơ chế thắng: cùng lượng kernel mỗi epoch, thông tin cột tươi hơn.
+- **Khối càng nhỏ càng tốt, bão hòa sớm**: tol 1e-6, block 5/10/25/50/100/200/500/1000 tốn 370k/370k/381k/391k/402k/432k/530k/680k evals (block=1000 đúng bằng full cộng lượt khởi tạo 20k — kiểm chứng kế toán). Dưới block=25 không mua thêm gì đáng kể nhưng số bước phình 721 -> 3.501, chi phí vòng lặp Python thật sẽ ăn mất phần thắng tiệm cận.
+- **Ngẫu nhiên hóa thứ tự khối làm mất sạch lợi thế**: block50 random tốn 781k-791k evals (3 seed), tệ hơn cả full 660k, gấp đôi cyclic 386k. Hàng được thăm không đều nên một số hàng stale lâu trong khi hàng khác cập nhật thừa — tính ngẫu nhiên ở đây không mua khám phá nào, chỉ mua phương sai độ tươi. Đây là mặt trái của trực giác "stochastic = rẻ": rẻ mỗi bước không đồng nghĩa rẻ tới nghiệm.
+- **Lợi thế lớn khi eps nhỏ, biến mất khi eps lớn**: tỉ lệ full/block50 là 1,80x (eps=0,02), 1,69x (0,05), 1,52x (0,1), 1,06x (0,2). Eps lớn hội tụ trong vài vòng nên lượt khởi tạo mn không khấu hao nổi. Ngược lại cân bằng m=n=200 vẫn thắng 1,73x (3,40M so 1,96M, block10) và biên skew thắng 1,75x (840k so 481k) — Gauss-Seidel không cần lệch kích thước mới có ích, lệch chỉ làm bước rẻ hơn tương đối.
+- **SSS minibatch ước lượng tổng cột thất bại toàn diện**: b=50 eta=1,0 lỗi biên cuối 3,53 sau 2M evals; eta=0,2 còn 0,23; eta=0,05 còn 0,067; b=200 eta=0,1 tốn 8M evals vẫn lỗi 0,034 (min 0,022) — trong khi block50 cyclic đạt 1e-6 bằng 386k. Ước lượng không chệch (test Monte Carlo xác nhận) nhưng phương sai lớn khi eps nhỏ làm P tập trung, cộng f của hàng không được mẫu stale dần khi g trôi: sàn lỗi do eta, giảm eta thì chậm tuyến tính. Bỏ hệ số importance m/b thì phân kỳ hẳn (lỗi 1e219, g trôi +log(m/b) mỗi bước). Lấy mẫu theo khối lượng biên cứu một phần ca skew (lỗi cuối 1,79 -> 0,365) nhưng không đổi kết cục. Bài học: thứ làm bước rẻ dùng được là duy trì tổng cột *chính xác* bằng delta, không phải ước lượng nó — và cái giá là lượt quét khởi tạo mn cộng trạng thái O(n).
+- **Kiểm tra dừng có thể đắt hơn thuật toán**: một bước block50 là 1.000 evals, kiểm tra lỗi biên đầy đủ là 20.000 (20x một bước, bằng cả epoch); kiểm tra mỗi epoch nhân đôi tổng chi phí. Số evals trong benchmark đo lỗi bằng oracle không tính phí — triển khai thật phải kiểm tra thưa, dùng biên cột (khớp tuyệt đối theo cấu trúc, lỗi cuối 3,7e-15) cộng mẫu hàng để ước lượng, hoặc chấp nhận chạy cố định số epoch. Hàm đối ngẫu của block tăng đơn điệu từng bước (-0,476020 -> -0,438037) nên là tín hiệu dừng rẻ hơn nếu chỉ cần cận dưới.
+
+Giới hạn: không tái lập thuật toán SSS chính xác của paper (chỉ abstract công khai), biến thể minibatch ở đây là bản ngây thơ tự dựng để đối chứng — kết quả âm của nó không bác bỏ SSS của tác giả, nó chỉ cho thấy ước lượng tổng cột ngây thơ + f stale không đủ. Chi phí đếm theo evals kernel, chưa tính hằng số vòng lặp Python theo bước. 22 test mới: dạng đóng 1x1, eps lớn P = a·b^T, đối ngẫu = nguyên thủy tại nghiệm, đối ngẫu yếu mọi thế, bất biến dịch chi phí/hoán vị hàng, block=m trùng một vòng full, biên cột khớp tuyệt đối từng bước + tổng cột duy trì khớp tính lại, đối ngẫu đơn điệu, kế toán evals ba biến thể, cyclic thắng full và random, ước lượng không chệch đều/theo khối lượng, bỏ importance phân kỳ, eta=1 dao động. Tổng 1.208 test pass (1.186 unittest + 22 pytest-style).
+
+
 ## Giấy phép
 
 MIT — xem [LICENSE](LICENSE).
